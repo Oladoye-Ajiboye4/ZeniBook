@@ -1,0 +1,180 @@
+import { useEffect, useState } from 'react'
+import { ToastContainer, toast, Bounce } from 'react-toastify';
+import { useNavigate } from 'react-router';
+import axios from 'axios';
+import DashboardLayout from '../../components/dashboard/DashboardLayout';
+import DashboardHome from '../../components/dashboard/DashboardHome';
+import CreateLedgerPanel from '../../components/dashboard/CreateLedgerPanel';
+import LedgerHistory from '../../components/dashboard/LedgerHistory';
+import LedgerSummary from '../../components/dashboard/LedgerSummary';
+import DashboardBottomNav from '../../components/dashboard/DashboardBottomNav';
+
+const Dashboard = () => {
+  const dashboardUrl = `${import.meta.env.VITE_BASE_URL}dashboard`;
+
+  const [user, setUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('user')) || {};
+    } catch {
+      return {};
+    }
+  })
+  const [loading, setLoading] = useState(true)
+  const [activeTab, setActiveTab] = useState('home')
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+
+    if (!token) {
+      toast.error('No token found. Please sign in again.', {
+        position: "top-center",
+        autoClose: 5000,
+        hideProgressBar: false,
+        closeOnClick: false,
+        pauseOnHover: true,
+        draggable: true,
+        theme: "light",
+        transition: Bounce,
+      });
+      setTimeout(() => navigate('/signin'), 1500);
+      return;
+    }
+
+    axios.get(dashboardUrl, {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    })
+      .then((result) => {
+        if (result.status === 200) {
+          setUser((current) => ({ ...current, ...result.data.user }));
+          setLoading(false);
+          toast.success(`Welcome ${result.data.user?.username || 'User'}!`, {
+            position: "top-center",
+            autoClose: 5000,
+            hideProgressBar: false,
+            closeOnClick: false,
+            pauseOnHover: true,
+            draggable: true,
+            theme: "light",
+            transition: Bounce,
+          });
+
+        } else if (result.status === 401 || result.status === 500 || result.status === 404) {
+          setLoading(false);
+          toast.error(result.data.message, {
+            position: "top-center",
+            autoClose: 5000,
+            hideProgressBar: false,
+            closeOnClick: false,
+            pauseOnHover: true,
+            draggable: true,
+            theme: "light",
+            transition: Bounce,
+          });
+        } else {
+          setLoading(false);
+          toast.error('Unexpected server response. Try again later', {
+            position: "top-center",
+            autoClose: 5000,
+            hideProgressBar: false,
+            closeOnClick: false,
+            pauseOnHover: true,
+            draggable: true,
+            theme: "light",
+            transition: Bounce,
+          });
+        }
+      })
+      .catch((error) => {
+        setLoading(false);
+        toast.error(error?.response?.data?.message || 'Failed to fetch dashboard data', {
+          position: "top-center",
+          autoClose: 5000,
+          hideProgressBar: false,
+          closeOnClick: false,
+          pauseOnHover: true,
+          draggable: true,
+          theme: "light",
+          transition: Bounce,
+        });
+      })
+
+  }, [dashboardUrl, navigate])
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    toast.success('Logged out successfully!', {
+      position: "top-center",
+      autoClose: 5000,
+      hideProgressBar: false,
+      closeOnClick: false,
+      pauseOnHover: true,
+      draggable: true,
+      theme: "light",
+      transition: Bounce,
+    });
+    setTimeout(() => navigate('/signin'), 1000);
+  };
+
+  if (loading) {
+    return (
+      <div className='min-h-screen w-full bg-[radial-gradient(90rem_90rem_at_10%_10%,rgba(251,191,36,0.22),transparent_45%),radial-gradient(70rem_70rem_at_90%_0%,rgba(244,63,94,0.18),transparent_40%),linear-gradient(135deg,#fff7ed_0%,#fff_40%,#fef3c7_100%)] flex items-center justify-center'>
+        <div className='text-center space-y-4'>
+          <div className='animate-spin rounded-full h-16 w-16 border-4 border-amber-200 border-t-amber-700 mx-auto'></div>
+          <p className='text-amber-900 font-semibold'>Loading your dashboard...</p>
+        </div>
+      </div>
+    );
+  }
+
+  const fallbackUser = user || {};
+  const stats = {
+    balance: 246800,
+    sales: 381500,
+    expenses: 134700,
+    weeklyTarget: 76,
+    mood: 'Market dey move',
+    moodNote: 'This week balance looks healthy and the sales side dey open well.',
+  };
+
+  const summaryData = {
+    targetPercent: 68,
+    takeaways: [
+      'Sales for this week steady and customers still dey come back for repeat buy.',
+      'Expense patterns remain under control, especially transport and packaging.',
+      'If you keep this pace, the month target fit land with less stress.',
+    ],
+    note: 'Teal means gain, slate means spend. Keep the ledger clear and the decisions easier.',
+  };
+
+  const screen = () => {
+    if (activeTab === 'create') {
+      return <CreateLedgerPanel />;
+    }
+
+    if (activeTab === 'history') {
+      return <LedgerHistory />;
+    }
+
+    if (activeTab === 'summary') {
+      return <LedgerSummary data={summaryData} />;
+    }
+
+    return <DashboardHome stats={stats} />;
+  };
+
+  return (
+    <>
+      <DashboardLayout userName={fallbackUser.username || fallbackUser.name} userEmail={fallbackUser.email} onLogout={handleLogout}>
+        <div className="space-y-6">{screen()}</div>
+      </DashboardLayout>
+      <DashboardBottomNav activeTab={activeTab} onChange={setActiveTab} />
+      <ToastContainer position="top-center" theme="light" transition={Bounce} />
+    </>
+  )
+}
+
+export default Dashboard
