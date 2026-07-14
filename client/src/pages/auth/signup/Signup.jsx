@@ -221,10 +221,7 @@ const Signup = () => {
             <Sparkles className="h-5 w-5 text-indigo-500" />
             <span>Google sign up</span>
           </button>
-          <button type="button" onClick={() => githubSignUpBtn()} className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-[1.5rem] bg-slate-900 px-5 text-lg font-semibold text-white transition active:scale-95">
-            <GitBranch className="h-5 w-5" />
-            <span>GitHub sign up</span>
-          </button>
+         
         </div>
       </div>
       <ToastContainer position="top-center" theme="light" transition={Bounce} />

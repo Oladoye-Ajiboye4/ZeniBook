@@ -7,7 +7,7 @@ import axios from 'axios';
 import firebaseConfig from '../../../firebase/config';
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth, signInWithPopup, GoogleAuthProvider, GithubAuthProvider } from 'firebase/auth';
-import { ArrowRight, GitBranch, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, GitBranch, ShieldCheck, Sparkles, Mail } from 'lucide-react';
 import AuthShell from '../../../components/AuthShell';
 
 const Signin = () => {
@@ -239,10 +239,6 @@ const Signin = () => {
           <button type="button" onClick={() => googleSignInBtn()} className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-[1.5rem] border border-slate-200 bg-white px-5 text-lg font-semibold text-slate-900 transition active:scale-95">
             <Mail className="h-5 w-5 text-indigo-500" />
             <span>Google sign in</span>
-          </button>
-          <button type="button" onClick={() => githubSignInBtn()} className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-[1.5rem] bg-slate-900 px-5 text-lg font-semibold text-white transition active:scale-95">
-            <GitBranch className="h-5 w-5" />
-            <span>GitHub sign in</span>
           </button>
         </div>
       </div>

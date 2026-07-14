@@ -8,9 +8,10 @@ import CreateLedgerPanel from '../../components/dashboard/CreateLedgerPanel';
 import LedgerHistory from '../../components/dashboard/LedgerHistory';
 import LedgerSummary from '../../components/dashboard/LedgerSummary';
 import DashboardBottomNav from '../../components/dashboard/DashboardBottomNav';
+import { apiUrl } from '../../utils/api';
 
 const Dashboard = () => {
-  const dashboardUrl = `${import.meta.env.VITE_BASE_URL}dashboard`;
+  const dashboardUrl = apiUrl('getDashboard');
 
   const [user, setUser] = useState(() => {
     try {
@@ -136,18 +137,18 @@ const Dashboard = () => {
     sales: 381500,
     expenses: 134700,
     weeklyTarget: 76,
-    mood: 'Market dey move',
-    moodNote: 'This week balance looks healthy and the sales side dey open well.',
+    mood: 'Market is moving well',
+    moodNote: 'This week balance looks healthy and sales are holding steady.',
   };
 
   const summaryData = {
     targetPercent: 68,
     takeaways: [
-      'Sales for this week steady and customers still dey come back for repeat buy.',
+      'Sales for this week are steady and customers are still coming back for repeat purchases.',
       'Expense patterns remain under control, especially transport and packaging.',
-      'If you keep this pace, the month target fit land with less stress.',
+      'If you keep this pace, the monthly target should be easier to reach.',
     ],
-    note: 'Teal means gain, slate means spend. Keep the ledger clear and the decisions easier.',
+    note: 'Keep the ledger clear and the decisions easier.',
   };
 
   const screen = () => {

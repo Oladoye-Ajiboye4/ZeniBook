@@ -37,17 +37,17 @@ const LedgerHistory = () => {
     }, [filter]);
 
     return (
-        <section ref={listRef} className="space-y-4 rounded-[2rem] border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6">
+        <section ref={listRef} className="space-y-4 rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <p className="text-lg font-semibold uppercase tracking-[0.18em] text-slate-500">Ledger Records</p>
-                    <h2 className="mt-2 text-4xl font-black tracking-tight text-slate-900">History / Àkọsílẹ̀ rẹ</h2>
+                    <p className="text-lg font-semibold uppercase tracking-[0.18em] text-slate-500">Ledger records</p>
+                    <h2 className="mt-2 text-4xl font-black tracking-tight text-slate-900">Transaction history</h2>
                 </div>
                 <div className="flex flex-wrap gap-3">
                     {[
-                        { id: 'all', label: 'Show All' },
-                        { id: 'sales', label: 'Sales Only' },
-                        { id: 'expenses', label: 'Expenses Only' },
+                        { id: 'all', label: 'Show all' },
+                        { id: 'sales', label: 'Sales only' },
+                        { id: 'expenses', label: 'Expenses only' },
                     ].map((item) => {
                         const active = filter === item.id;
 
@@ -90,7 +90,7 @@ const LedgerHistory = () => {
                                 </p>
                                 <button type="button" className="inline-flex min-h-14 items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 text-lg font-semibold text-slate-800 transition active:scale-95">
                                     <Edit3 className="h-5 w-5" />
-                                    Edit / Àtúnṣe
+                                    Edit
                                 </button>
                             </div>
                         </article>

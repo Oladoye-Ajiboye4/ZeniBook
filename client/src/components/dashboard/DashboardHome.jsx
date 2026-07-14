@@ -9,10 +9,10 @@ const formatMoney = (value) =>
 
 const DashboardHome = ({ stats }) => (
     <section className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
-        <article className="rounded-[2rem] border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6" data-animate-card>
+        <article className="rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6" data-animate-card>
             <div className="flex items-center justify-between gap-4">
                 <div>
-                    <p className="text-lg font-semibold text-slate-500">Today's Balance</p>
+                    <p className="text-lg font-semibold text-slate-500">Today&apos;s balance</p>
                     <h2 className={`mt-2 text-5xl font-black tracking-tight ${stats.balance >= 0 ? 'text-teal-500' : 'text-rose-500'}`}>
                         {formatMoney(stats.balance)}
                     </h2>
@@ -26,38 +26,38 @@ const DashboardHome = ({ stats }) => (
                 <div className="rounded-3xl bg-teal-50 p-5">
                     <div className="flex items-center gap-3 text-teal-600">
                         <ArrowUpRight className="h-5 w-5" />
-                        <p className="text-lg font-semibold">Today's Sales</p>
+                        <p className="text-lg font-semibold">Today&apos;s sales</p>
                     </div>
                     <p className="mt-3 text-3xl font-black text-slate-900">{formatMoney(stats.sales)}</p>
-                    <p className="mt-1 text-lg text-slate-600">Owó Wọlé / Money In</p>
+                    <p className="mt-1 text-lg text-slate-600">Money in</p>
                 </div>
 
                 <div className="rounded-3xl bg-slate-100 p-5">
                     <div className="flex items-center gap-3 text-slate-600">
                         <ArrowDownRight className="h-5 w-5" />
-                        <p className="text-lg font-semibold">Today's Expenses</p>
+                        <p className="text-lg font-semibold">Today&apos;s expenses</p>
                     </div>
                     <p className="mt-3 text-3xl font-black text-slate-900">{formatMoney(stats.expenses)}</p>
-                    <p className="mt-1 text-lg text-slate-600">Owó Jáde / Money Out</p>
+                    <p className="mt-1 text-lg text-slate-600">Money out</p>
                 </div>
             </div>
         </article>
 
         <aside className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
-            <div className="rounded-[2rem] border border-slate-200 bg-white p-5" data-animate-card>
-                <p className="text-lg font-semibold text-slate-500">AI Status</p>
-                <p className="mt-2 text-2xl font-black text-slate-900">Gemma 4 ready</p>
-                <p className="mt-2 text-lg text-slate-600">Speak Yoruba or Pidgin. The ledger dey listen.</p>
+            <div className="rounded-4xl border border-slate-200 bg-white p-5" data-animate-card>
+                <p className="text-lg font-semibold text-slate-500">AI status</p>
+                <p className="mt-2 text-2xl font-black text-slate-900">Ready to process</p>
+                <p className="mt-2 text-lg text-slate-600">Type a note, attach a receipt, or record a voice prompt.</p>
             </div>
-            <div className="rounded-[2rem] border border-slate-200 bg-white p-5" data-animate-card>
-                <p className="text-lg font-semibold text-slate-500">Weekly Target</p>
+            <div className="rounded-4xl border border-slate-200 bg-white p-5" data-animate-card>
+                <p className="text-lg font-semibold text-slate-500">Weekly target</p>
                 <p className="mt-2 text-2xl font-black text-slate-900">{stats.weeklyTarget}% hit</p>
                 <div className="mt-4 h-4 rounded-full bg-slate-100">
                     <div className="h-full rounded-full bg-indigo-500" style={{ width: `${stats.weeklyTarget}%` }} />
                 </div>
             </div>
-            <div className="rounded-[2rem] border border-slate-200 bg-white p-5" data-animate-card>
-                <p className="text-lg font-semibold text-slate-500">Today&apos;s Mood</p>
+            <div className="rounded-4xl border border-slate-200 bg-white p-5" data-animate-card>
+                <p className="text-lg font-semibold text-slate-500">Today&apos;s mood</p>
                 <p className="mt-2 text-2xl font-black text-slate-900">{stats.mood}</p>
                 <p className="mt-2 text-lg text-slate-600">{stats.moodNote}</p>
             </div>

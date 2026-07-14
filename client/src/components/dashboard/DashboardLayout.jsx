@@ -12,9 +12,9 @@ const DashboardLayout = ({ userName, userEmail, onLogout, children, heroBadge = 
                         <div>
                             <p className="text-lg font-semibold uppercase tracking-[0.22em] text-slate-500">{heroBadge}</p>
                             <h1 className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">
-                                How market be today, {userName || 'Trader'}?
+                                How is the market today, {userName || 'Trader'}?
                             </h1>
-                            <p className="mt-1 text-lg text-slate-600">Kábọ̀. Your money story dey here, soft-soft and clear.</p>
+                            <p className="mt-1 text-lg text-slate-600">Your money story is here, clear and easy to follow.</p>
                         </div>
                     </div>
 
@@ -23,7 +23,7 @@ const DashboardLayout = ({ userName, userEmail, onLogout, children, heroBadge = 
                             <UserCircle2 className="h-6 w-6 text-indigo-500" />
                             <div>
                                 <p className="font-semibold text-slate-900">{userName || 'User'}</p>
-                                <p className="text-base text-slate-500">{userEmail || 'Market trader account'}</p>
+                                <p className="text-base text-slate-500">{userEmail || 'Trader account'}</p>
                             </div>
                         </div>
                         <button
@@ -32,7 +32,7 @@ const DashboardLayout = ({ userName, userEmail, onLogout, children, heroBadge = 
                             className="inline-flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-slate-900 px-5 text-lg font-semibold text-white transition active:scale-95"
                         >
                             <LogOut className="h-5 w-5" />
-                            Log Out
+                            Log out
                         </button>
                     </div>
                 </div>

@@ -3,7 +3,7 @@ import { BarChart3, House, PlusCircle, ScrollText } from 'lucide-react';
 
 const items = [
     { id: 'home', label: 'Home', icon: House },
-    { id: 'create', label: 'Add', icon: PlusCircle },
+    { id: 'create', label: 'Compose', icon: PlusCircle },
     { id: 'history', label: 'History', icon: ScrollText },
     { id: 'summary', label: 'Summary', icon: BarChart3 },
 ];
@@ -20,8 +20,8 @@ const DashboardBottomNav = ({ activeTab, onChange }) => (
                         type="button"
                         onClick={() => onChange(item.id)}
                         className={`flex min-h-14 flex-col items-center justify-center rounded-2xl border px-2 py-2 text-base font-semibold transition active:scale-95 ${active
-                                ? 'border-indigo-500 bg-indigo-500 text-white shadow-[0_14px_24px_-16px_rgba(99,102,241,0.85)]'
-                                : 'border-slate-200 bg-white text-slate-600'
+                            ? 'border-indigo-500 bg-indigo-500 text-white shadow-[0_14px_24px_-16px_rgba(99,102,241,0.85)]'
+                            : 'border-slate-200 bg-white text-slate-600'
                             }`}
                     >
                         {createElement(item.icon, { className: 'h-6 w-6' })}
