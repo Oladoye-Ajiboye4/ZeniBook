@@ -26,15 +26,14 @@ const WHISPER_VOCAB_HINT =
 
 const GEMINI_TRANSCRIPTION_INSTRUCTION = `
 You are transcribing audio from a small-scale Nigerian market trader
-describing a sale, purchase, or expense out loud. The speech is a natural,
-unscripted mix of Yoruba, Nigerian Pidgin, and English ("code-switching") —
-this is completely normal for this speaker population, not an error in the
-recording. The speaker may be older and may not read or write English
-fluently, so expect informal, conversational phrasing, not textbook grammar.
+describing a sale, purchase, or expense out loud. The speech is exclusively in
+Yoruba, with occasional English numbers. This is completely normal for this speaker
+population. The speaker may not read or write English fluently, so expect informal,
+conversational Yoruba phrasing.
 
 CRITICAL PATTERN — read carefully: quantities and prices in this kind of
 speech are very frequently spoken as plain English numbers even inside an
-otherwise Yoruba or Pidgin sentence — for example, a sentence built entirely
+otherwise Yoruba sentence. Transcribe every number exactly as it was actually spoken.
 in Yoruba will often still say "800" in English rather than the Yoruba word
 for it. Transcribe every number exactly as it was actually spoken. Do not
 convert, round, or translate it into a different language or format.
@@ -47,9 +46,9 @@ reference: ọgọrun = 100, igba = 200, ọọdunrun = 300, irinwo = 400,
 
 Common transaction vocabulary you may hear: owó (money), ra (buy), ta (sell),
 jẹ́ (cost/equals), kọọkan (each), naira, tomati (tomato), ata (pepper),
-ẹran (meat), epo (oil), "I buy am", "dem pay me", "I don sell am".
+ẹran (meat), epo (oil).
 
-Transcribe exactly what is said, in whichever language(s) it was spoken in.
+Transcribe exactly what is said in Yoruba.
 Do NOT translate to English. Do NOT summarize or paraphrase. Do NOT add
 punctuation, commentary, or formatting beyond the spoken words themselves.
 Respond with the transcription text only.
@@ -65,6 +64,7 @@ const transcribeWithGroq = async (buffer, filename, mimetype, modelName, apiKey)
   formData.append('model', modelName);
   formData.append('prompt', WHISPER_VOCAB_HINT);
   formData.append('temperature', '0');
+  formData.append('language', 'yo'); // Enforce Yoruba transcription
 
   const response = await axios.post(
     'https://api.groq.com/openai/v1/audio/transcriptions',

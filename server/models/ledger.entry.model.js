@@ -12,7 +12,7 @@ const ledgerEntrySchema = new mongoose.Schema({
     missingFields: { type: [String], default: [] },
     confidence: { type: Number, default: 0 },
     normalizedInput: { type: String, default: null },
-    draft: {
+    drafts: [{
         type: {
             type: String,
             enum: ['sale', 'expense', null],
@@ -26,7 +26,7 @@ const ledgerEntrySchema = new mongoose.Schema({
         counterpartyName: { type: String, default: null },
         entryDate: { type: String, default: null },
         confidenceNote: { type: String, default: null },
-    },
+    }],
 }, {
     timestamps: true,
 });

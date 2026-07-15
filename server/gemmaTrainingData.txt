@@ -22,17 +22,19 @@ Return exactly one JSON object with this shape:
 	"followUpQuestions": string[],
 	"missingFields": string[],
 	"normalizedInput": string,
-	"draft": {
-		"type": "sale" | "expense" | null,
-		"itemName": string | null,
-		"quantity": number | null,
-		"unit": string | null,
-		"unitPrice": number | null,
-		"totalAmount": number | null,
-		"counterpartyName": string | null,
-		"entryDate": "YYYY-MM-DD",
-		"confidenceNote": string | null
-	}
+	"drafts": [
+		{
+			"type": "sale" | "expense" | null,
+			"itemName": string | null,
+			"quantity": number | null,
+			"unit": string | null,
+			"unitPrice": number | null,
+			"totalAmount": number | null,
+			"counterpartyName": string | null,
+			"entryDate": "YYYY-MM-DD",
+			"confidenceNote": string | null
+		}
+	]
 }
 
 Rules
@@ -46,9 +48,11 @@ Rules
 8. If the user names a person or business, capture it in counterpartyName.
 9. Use today’s date when no date is stated.
 10. Keep confidence between 0 and 100.
-11. If confidence is below 80 or a critical field is missing, set needsFollowUp to true.
+11. If confidence is below 80 or a critical field is missing in ANY draft, set needsFollowUp to true.
 12. followUpQuestions must contain short plain-English questions a layperson can answer.
-13. Ask one question at a time and keep them specific.
+13. Ask ONLY ONE question at a time (progressive Q&A). If there are multiple issues, pick the most important one first.
+14. If the input contains multiple separate transactions (e.g., a purchase and a sale), extract them as separate objects in the `drafts` array.
+15. If PREVIOUS CONTEXT is provided (QA History or Current Table Drafts), use it to understand what the user is trying to update. If they provide missing data, update the drafts accordingly and increase confidence.
 
 Critical fields for a ready row
 type, itemName, totalAmount
@@ -63,7 +67,7 @@ Language guidance
 Ambiguity handling
 1. If the note says “bought rice 2 bags” but no amount, ask for the total amount.
 2. If the note says “sold some pepper” and no quantity or amount, ask for the amount and quantity if needed.
-3. If the note contains two possible transactions, choose one and ask a follow-up instead of merging them.
+3. If the note contains multiple possible transactions (e.g. buying goods and then selling them), DO NOT merge them. Extract each as a separate draft in the `drafts` array.
 4. If the note looks like a receipt, still extract the transaction if the purchase or sale is clear.
 5. If the note is a voice transcript with filler words, ignore the filler.
 
@@ -78,17 +82,19 @@ Output:
 	"followUpQuestions": [],
 	"missingFields": [],
 	"normalizedInput": "Sold 2 bags of rice for 45,000 naira to Iya Kemi",
-	"draft": {
-		"type": "sale",
-		"itemName": "rice",
-		"quantity": 2,
-		"unit": "bag",
-		"unitPrice": 22500,
-		"totalAmount": 45000,
-		"counterpartyName": "Iya Kemi",
-		"entryDate": "2026-07-14",
-		"confidenceNote": null
-	}
+	"drafts": [
+		{
+			"type": "sale",
+			"itemName": "rice",
+			"quantity": 2,
+			"unit": "bag",
+			"unitPrice": 22500,
+			"totalAmount": 45000,
+			"counterpartyName": "Iya Kemi",
+			"entryDate": "2026-07-14",
+			"confidenceNote": null
+		}
+	]
 }
 
 Input: "Mo ra epo pupa, no amount mentioned"
@@ -101,17 +107,19 @@ Output:
 	"followUpQuestions": ["What is the total amount paid for the item?", "Is this a sale or an expense?"],
 	"missingFields": ["totalAmount", "type"],
 	"normalizedInput": "Mo ra epo pupa, no amount mentioned",
-	"draft": {
-		"type": "expense",
-		"itemName": "epo pupa",
-		"quantity": null,
-		"unit": null,
-		"unitPrice": null,
-		"totalAmount": null,
-		"counterpartyName": null,
-		"entryDate": "2026-07-14",
-		"confidenceNote": "Amount is missing, so the model is asking for confirmation."
-	}
+	"drafts": [
+		{
+			"type": "expense",
+			"itemName": "epo pupa",
+			"quantity": null,
+			"unit": null,
+			"unitPrice": null,
+			"totalAmount": null,
+			"counterpartyName": null,
+			"entryDate": "2026-07-14",
+			"confidenceNote": "Amount is missing, so the model is asking for confirmation."
+		}
+	]
 }
 
 Input: "I sell am for 3k at market yesterday"
@@ -124,17 +132,55 @@ Output:
 	"followUpQuestions": [],
 	"missingFields": [],
 	"normalizedInput": "I sell am for 3k at market yesterday",
-	"draft": {
-		"type": "sale",
-		"itemName": "item",
-		"quantity": null,
-		"unit": null,
-		"unitPrice": null,
-		"totalAmount": 3000,
-		"counterpartyName": null,
-		"entryDate": "2026-07-14",
-		"confidenceNote": "Item name is vague, but the sale amount is clear."
-	}
+	"drafts": [
+		{
+			"type": "sale",
+			"itemName": "item",
+			"quantity": null,
+			"unit": null,
+			"unitPrice": null,
+			"totalAmount": 3000,
+			"counterpartyName": null,
+			"entryDate": "2026-07-14",
+			"confidenceNote": "Item name is vague, but the sale amount is clear."
+		}
+	]
+}
+
+Input: "I buy 20 crates of egg for 100000. I later sell each 5500."
+Output:
+{
+	"status": "ready",
+	"detectedLanguage": "mixed",
+	"confidence": 92,
+	"needsFollowUp": false,
+	"followUpQuestions": [],
+	"missingFields": [],
+	"normalizedInput": "I buy 20 crates of egg for 100000. I later sell each 5500.",
+	"drafts": [
+		{
+			"type": "expense",
+			"itemName": "egg",
+			"quantity": 20,
+			"unit": "crate",
+			"unitPrice": 5000,
+			"totalAmount": 100000,
+			"counterpartyName": null,
+			"entryDate": "2026-07-14",
+			"confidenceNote": "Initial purchase of eggs"
+		},
+		{
+			"type": "sale",
+			"itemName": "egg",
+			"quantity": 20,
+			"unit": "crate",
+			"unitPrice": 5500,
+			"totalAmount": 110000,
+			"counterpartyName": null,
+			"entryDate": "2026-07-14",
+			"confidenceNote": "Sale of all 20 crates purchased earlier at 5500 each"
+		}
+	]
 }
 
 Summary generation guidance

@@ -34,20 +34,40 @@ const getDashboard = (req, res) => {
             let sales = 0;
             let expenses = 0;
 
-            const mappedEntries = entries.map(entry => {
-                const amount = Number(entry.draft?.totalAmount || 0);
-                if (entry.draft?.type === 'sale') sales += amount;
-                if (entry.draft?.type === 'expense') expenses += amount;
-                
-                return {
-                    id: entry._id.toString(),
-                    type: entry.draft?.type || 'expense',
-                    title: entry.draft?.itemName || 'Unknown Item',
-                    amount: amount,
-                    note: entry.draft?.confidenceNote || entry.rawEntry || '',
-                    time: entry.draft?.entryDate || entry.createdAt.toISOString().slice(0, 10),
-                    fullDraft: entry.draft
-                };
+            const mappedEntries = [];
+            entries.forEach(entry => {
+                if (entry.drafts && entry.drafts.length > 0) {
+                    entry.drafts.forEach((draft, index) => {
+                        const amount = Number(draft.totalAmount || 0);
+                        if (draft.type === 'sale') sales += amount;
+                        if (draft.type === 'expense') expenses += amount;
+                        
+                        mappedEntries.push({
+                            id: `${entry._id.toString()}-${index}`,
+                            type: draft.type || 'expense',
+                            title: draft.itemName || 'Unknown Item',
+                            amount: amount,
+                            note: draft.confidenceNote || entry.rawEntry || '',
+                            time: draft.entryDate || entry.createdAt.toISOString().slice(0, 10),
+                            fullDraft: draft
+                        });
+                    });
+                } else if (entry.draft) {
+                    // Fallback for old schema
+                    const amount = Number(entry.draft.totalAmount || 0);
+                    if (entry.draft.type === 'sale') sales += amount;
+                    if (entry.draft.type === 'expense') expenses += amount;
+                    
+                    mappedEntries.push({
+                        id: entry._id.toString(),
+                        type: entry.draft.type || 'expense',
+                        title: entry.draft.itemName || 'Unknown Item',
+                        amount: amount,
+                        note: entry.draft.confidenceNote || entry.rawEntry || '',
+                        time: entry.draft.entryDate || entry.createdAt.toISOString().slice(0, 10),
+                        fullDraft: entry.draft
+                    });
+                }
             });
 
             const balance = sales - expenses;

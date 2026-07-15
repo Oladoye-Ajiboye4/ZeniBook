@@ -16,24 +16,27 @@ const ledgerResponseSchema = {
         followUpQuestions: { type: 'array', items: { type: 'string' } },
         missingFields: { type: 'array', items: { type: 'string' } },
         normalizedInput: { type: 'string' },
-        draft: {
-            type: 'object',
-            additionalProperties: false,
-            properties: {
-                type: { type: ['string', 'null'], enum: ['sale', 'expense', null] },
-                itemName: { type: ['string', 'null'] },
-                quantity: { type: ['number', 'null'] },
-                unit: { type: ['string', 'null'] },
-                unitPrice: { type: ['number', 'null'] },
-                totalAmount: { type: ['number', 'null'] },
-                counterpartyName: { type: ['string', 'null'] },
-                entryDate: { type: 'string' },
-                confidenceNote: { type: ['string', 'null'] },
-            },
-            required: ['type', 'itemName', 'quantity', 'unit', 'unitPrice', 'totalAmount', 'counterpartyName', 'entryDate', 'confidenceNote'],
+        drafts: {
+            type: 'array',
+            items: {
+                type: 'object',
+                additionalProperties: false,
+                properties: {
+                    type: { type: ['string', 'null'], enum: ['sale', 'expense', null] },
+                    itemName: { type: ['string', 'null'] },
+                    quantity: { type: ['number', 'null'] },
+                    unit: { type: ['string', 'null'] },
+                    unitPrice: { type: ['number', 'null'] },
+                    totalAmount: { type: ['number', 'null'] },
+                    counterpartyName: { type: ['string', 'null'] },
+                    entryDate: { type: 'string' },
+                    confidenceNote: { type: ['string', 'null'] },
+                },
+                required: ['type', 'itemName', 'quantity', 'unit', 'unitPrice', 'totalAmount', 'counterpartyName', 'entryDate', 'confidenceNote'],
+            }
         },
     },
-    required: ['status', 'detectedLanguage', 'confidence', 'needsFollowUp', 'followUpQuestions', 'missingFields', 'normalizedInput', 'draft'],
+    required: ['status', 'detectedLanguage', 'confidence', 'needsFollowUp', 'followUpQuestions', 'missingFields', 'normalizedInput', 'drafts'],
 };
 
 const apiKey = process.env.GEMMA_API_KEY;
@@ -69,7 +72,7 @@ const fallbackAnalyze = (entry) => {
         followUpQuestions: amount ? [] : ['What is the total amount for this entry?', 'Is this a sale or an expense?'],
         missingFields: amount ? [] : ['totalAmount'],
         normalizedInput,
-        draft: {
+        drafts: [{
             type: isSale ? 'sale' : 'expense',
             itemName: normalizedInput || null,
             quantity,
@@ -79,11 +82,11 @@ const fallbackAnalyze = (entry) => {
             counterpartyName: null,
             entryDate: today(),
             confidenceNote: amount ? 'Fallback parser used because the AI model was unavailable.' : 'Amount is missing. Please confirm the total.',
-        },
+        }],
     };
 };
 
-const analyzeLedgerEntry = async ({ entry, source = 'text', preferredLanguage = 'auto' }) => {
+const analyzeLedgerEntry = async ({ entry, source = 'text', preferredLanguage = 'auto', context = {} }) => {
     if (!ai) {
         return fallbackAnalyze(entry);
     }
@@ -91,7 +94,7 @@ const analyzeLedgerEntry = async ({ entry, source = 'text', preferredLanguage = 
     try {
         const response = await ai.models.generateContent({
             model: modelName,
-            contents: `Current Date Context: ${today()} (Use this exact date for the transaction unless a different date is explicitly stated)\nPreferred response language: ${preferredLanguage}\nInput source: ${source}\nTransaction note: ${entry}`,
+            contents: `Current Date Context: ${today()} (Use this exact date for the transaction unless a different date is explicitly stated)\nPreferred response language: ${preferredLanguage}\nInput source: ${source}\n\nPREVIOUS CONTEXT:\n${context.qaHistory ? 'QA History: ' + JSON.stringify(context.qaHistory) + '\n' : ''}${context.currentDrafts ? 'Current Table Drafts: ' + JSON.stringify(context.currentDrafts) + '\n' : ''}\nUSER INPUT / TRANSACTION NOTE: ${entry}`,
             config: {
                 systemInstruction: promptText,
                 responseMimeType: 'application/json',
@@ -110,10 +113,10 @@ const analyzeLedgerEntry = async ({ entry, source = 'text', preferredLanguage = 
         return {
             ...parsed,
             normalizedInput: parsed.normalizedInput || normalizeWhitespace(entry),
-            draft: {
-                ...parsed.draft,
-                entryDate: parsed.draft?.entryDate || today(),
-            },
+            drafts: (parsed.drafts || []).map(d => ({
+                ...d,
+                entryDate: d.entryDate || today(),
+            })),
         };
     } catch (error) {
         console.error('Gemma ledger analysis failed:', error?.message || error);

@@ -17,7 +17,7 @@ const processEntry = async (req, res) => {
         }
 
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        const { entry, source = 'text', preferredLanguage = 'auto' } = req.body;
+        const { entry, source = 'text', preferredLanguage = 'auto', qaHistory = [], currentDrafts = [] } = req.body;
 
         if (typeof entry !== 'string' || !entry.trim()) {
             return res.status(400).json({ message: 'Entry text is required' });
@@ -27,7 +27,12 @@ const processEntry = async (req, res) => {
             return res.status(400).json({ message: 'Invalid input source' });
         }
 
-        const analysis = await analyzeLedgerEntry({ entry, source, preferredLanguage });
+        const analysis = await analyzeLedgerEntry({ 
+            entry, 
+            source, 
+            preferredLanguage, 
+            context: { qaHistory, currentDrafts } 
+        });
 
         const ledgerRecord = await LedgerEntry.create({
             userEmail: decoded.email,
@@ -41,7 +46,7 @@ const processEntry = async (req, res) => {
             missingFields: analysis.missingFields,
             confidence: analysis.confidence,
             normalizedInput: analysis.normalizedInput,
-            draft: analysis.draft,
+            drafts: analysis.drafts,
         });
 
         return res.status(200).json({

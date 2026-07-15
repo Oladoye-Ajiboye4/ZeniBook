@@ -20,6 +20,7 @@ const CreateLedgerPanel = () => {
     const fileInputRef = useRef(null);
     const mediaRecorderRef = useRef(null);
     const audioChunksRef = useRef([]);
+    const tableContainerRef = useRef(null);
     const [inputMode, setInputMode] = useState('Auto-detect');
     const [entry, setEntry] = useState('');
     const [isListening, setIsListening] = useState(false);
@@ -32,6 +33,7 @@ const CreateLedgerPanel = () => {
     const [error, setError] = useState('');
     const [followUpAnswer, setFollowUpAnswer] = useState('');
     const [pendingEntryText, setPendingEntryText] = useState('');
+    const [qaHistory, setQaHistory] = useState([]);
     const [mobileViewStyle, setMobileViewStyle] = useState('horizontal');
 
     const normalizedEntry = entry.trim();
@@ -50,10 +52,10 @@ const CreateLedgerPanel = () => {
         return () => pulse.kill();
     }, []);
 
-    const createRow = (analysis, rawEntry, rowSource, dbId = null) => ({
-        id: dbId || `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-        _id: dbId, // Backend database ID
-        originalDraft: analysis.draft ? { ...analysis.draft } : null, // AI's original prediction
+    const createRow = (analysis, draft, rawEntry, rowSource, dbId = null) => ({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        _id: dbId,
+        originalDraft: draft ? { ...draft } : null,
         rawEntry,
         source: rowSource,
         detectedLanguage: analysis.detectedLanguage || 'unknown',
@@ -62,15 +64,15 @@ const CreateLedgerPanel = () => {
         followUpQuestions: Array.isArray(analysis.followUpQuestions) ? analysis.followUpQuestions : [],
         missingFields: Array.isArray(analysis.missingFields) ? analysis.missingFields : [],
         confidence: analysis.confidence ?? 0,
-        type: analysis.draft?.type || null,
-        itemName: analysis.draft?.itemName || '',
-        quantity: analysis.draft?.quantity ?? '',
-        unit: analysis.draft?.unit || '',
-        unitPrice: analysis.draft?.unitPrice ?? '',
-        totalAmount: analysis.draft?.totalAmount ?? '',
-        counterpartyName: analysis.draft?.counterpartyName || '',
-        entryDate: analysis.draft?.entryDate || new Date().toISOString().slice(0, 10),
-        confidenceNote: analysis.draft?.confidenceNote || '',
+        type: draft?.type || null,
+        itemName: draft?.itemName || '',
+        quantity: draft?.quantity ?? '',
+        unit: draft?.unit || '',
+        unitPrice: draft?.unitPrice ?? '',
+        totalAmount: draft?.totalAmount ?? '',
+        counterpartyName: draft?.counterpartyName || '',
+        entryDate: draft?.entryDate || new Date().toISOString().slice(0, 10),
+        confidenceNote: draft?.confidenceNote || '',
     });
 
     const insertPrompt = (prompt, nextSource) => {
@@ -201,6 +203,8 @@ const CreateLedgerPanel = () => {
                     entry: textToProcess,
                     source,
                     preferredLanguage: inputMode,
+                    qaHistory,
+                    currentDrafts: rows,
                 },
                 {
                     headers: {
@@ -211,8 +215,10 @@ const CreateLedgerPanel = () => {
 
             const analysis = result.data.analysis;
             const dbId = result.data.entry?._id;
-            const row = createRow(analysis, textToProcess, source, dbId);
-            setRows((currentRows) => [...currentRows, row]);
+            const newRows = (analysis.drafts || []).map(draft => 
+                createRow(analysis, draft, textToProcess, source, dbId)
+            );
+            setRows((currentRows) => qaHistory.length > 0 || currentRows.length > 0 ? newRows : [...currentRows, ...newRows]);
             setFollowUpQuestions(analysis.followUpQuestions || []);
             
             if (analysis.followUpQuestions?.length > 0) {
@@ -231,6 +237,13 @@ const CreateLedgerPanel = () => {
                 duration: 0.6,
                 ease: 'power3.out',
             });
+            
+            // Scroll table into view
+            setTimeout(() => {
+                if (tableContainerRef.current) {
+                    tableContainerRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }, 100);
         } catch (requestError) {
             setError(requestError?.response?.data?.message || 'Unable to process this note right now.');
         } finally {
@@ -239,13 +252,12 @@ const CreateLedgerPanel = () => {
     };
 
     const resolveFollowUp = async (answer) => {
-        if (!answer.trim()) return;
+        if (!answer.trim() || followUpQuestions.length === 0) return;
         
-        // Remove the temporary "needsFollowUp" row
-        setRows(current => current.slice(0, -1));
+        const currentQuestion = followUpQuestions[0];
+        setQaHistory(prev => [...prev, { question: currentQuestion, answer: answer.trim() }]);
         
-        const combinedText = pendingEntryText + "\nUser Clarification: " + answer.trim();
-        setEntry(combinedText);
+        const combinedText = pendingEntryText || inputNote || 'User answered follow-up';
         setFollowUpAnswer('');
         
         await handleProcess(combinedText);
@@ -259,15 +271,58 @@ const CreateLedgerPanel = () => {
         gsap.fromTo(target, { scale: 1 }, { scale: 0.95, duration: 0.1, yoyo: true, repeat: 1, ease: 'power2.out' });
     };
 
+    const revalidateTable = async (updatedRows) => {
+        try {
+            const token = localStorage.getItem('token');
+            const result = await axios.post(apiUrl('process-entry'), {
+                entry: pendingEntryText || entry || 'Table updated manually',
+                source,
+                preferredLanguage: inputMode,
+                qaHistory,
+                currentDrafts: updatedRows
+            }, { headers: { Authorization: `Bearer ${token}` } });
+            
+            const analysis = result.data.analysis;
+            if (analysis) {
+                // If it successfully parses missing things, confidence goes up and questions clear
+                if (!analysis.needsFollowUp) {
+                    setFollowUpQuestions([]);
+                } else {
+                    setFollowUpQuestions(analysis.followUpQuestions || []);
+                }
+
+                // Update the confidence for all rows from the AI's re-evaluated analysis
+                if (analysis.drafts && analysis.drafts.length > 0) {
+                    setRows((currentRows) => currentRows.map((row, index) => {
+                        const newDraft = analysis.drafts[index];
+                        if (newDraft) {
+                            return {
+                                ...row,
+                                confidence: analysis.confidence || newDraft.confidence || row.confidence,
+                                confidenceNote: newDraft.confidenceNote || row.confidenceNote,
+                                detectedLanguage: analysis.detectedLanguage || row.detectedLanguage
+                            };
+                        }
+                        return row;
+                    }));
+                }
+            }
+        } catch (e) {
+            console.error('Revalidation failed', e);
+        }
+    };
+
     const updateRow = (rowId, field, value) => {
         setIsSaved(false); // Make sure to hide download buttons when user edits again
-        setRows((currentRows) => currentRows.map((row) => {
-            if (row.id !== rowId) {
-                return row;
-            }
-
-            return { ...row, [field]: value };
-        }));
+        setRows((currentRows) => {
+            const updated = currentRows.map((row) => {
+                if (row.id !== rowId) return row;
+                return { ...row, [field]: value };
+            });
+            // Auto revalidate on edit
+            setTimeout(() => revalidateTable(updated), 500);
+            return updated;
+        });
     };
 
     const addBlankRow = () => {
@@ -383,7 +438,7 @@ const CreateLedgerPanel = () => {
         <section className="flex flex-col min-h-full gap-5 max-w-5xl mx-auto w-full pb-4">
             <div className="flex flex-col space-y-4">
                 {(followUpQuestions.length > 0 || rows.length > 0) && (
-                <div className="rounded-3xl sm:rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6" data-animate-card>
+                <div ref={tableContainerRef} className="rounded-3xl sm:rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6" data-animate-card>
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <p className="text-lg font-semibold text-slate-500">AI verification</p>
@@ -420,9 +475,7 @@ const CreateLedgerPanel = () => {
                         <div className="mt-4 rounded-[1.75rem] border border-amber-200 bg-amber-50 p-5 text-slate-900">
                             <p className="text-lg font-semibold text-amber-900">Follow-up needed</p>
                             <ul className="mt-2 space-y-2 text-base text-amber-900">
-                                {followUpQuestions.map((question) => (
-                                    <li key={question}>• {question}</li>
-                                ))}
+                                <li>• {followUpQuestions[0]}</li>
                             </ul>
                             
                             <div className="mt-5 space-y-4">
@@ -707,7 +760,7 @@ const CreateLedgerPanel = () => {
 
             </div>
 
-            <div className="sticky bottom-20 z-20 shrink-0 rounded-3xl sm:rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6" data-animate-card>
+            <div className="rounded-3xl sm:rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6" data-animate-card>
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div>
                         <p className="text-lg font-semibold uppercase tracking-[0.18em] text-slate-500">The AI entry sandbox</p>

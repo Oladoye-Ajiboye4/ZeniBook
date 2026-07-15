@@ -1,9 +1,6 @@
 const jwt = require('jsonwebtoken');
 const LedgerEntry = require('../models/ledger.entry.model');
-const fs = require('fs');
-const path = require('path');
-
-const rlhfFilePath = path.join(__dirname, '..', 'gemmaTrainingData_RLHF.jsonl');
+const RlhfEntry = require('../models/rlhf.model');
 
 const getDifferences = (original, updated) => {
     const diffs = {};
@@ -48,67 +45,92 @@ const saveLedgerEntries = async (req, res) => {
         const savedEntries = [];
         let rlhfEntriesCount = 0;
 
-        for (const row of rows) {
-            let entryDoc;
+            // Group rows by _id
+            const rowsById = {};
+            const manualRows = [];
+            
+            for (const row of rows) {
+                if (row._id) {
+                    if (!rowsById[row._id]) rowsById[row._id] = [];
+                    rowsById[row._id].push(row);
+                } else {
+                    manualRows.push(row);
+                }
+            }
 
-            if (row._id) {
-                // Update existing
-                entryDoc = await LedgerEntry.findOne({ _id: row._id, userEmail: decoded.email });
+            for (const [id, groupedRows] of Object.entries(rowsById)) {
+                let entryDoc = await LedgerEntry.findOne({ _id: id, userEmail: decoded.email });
                 
                 if (entryDoc) {
-                    // Check for RLHF if it was an AI prediction originally
-                    if (row.originalDraft) {
-                        const diffs = getDifferences(row.originalDraft, row);
+                    // Check for RLHF for the first row (simplification)
+                    const firstRow = groupedRows[0];
+                    if (firstRow.originalDraft) {
+                        const diffs = getDifferences(firstRow.originalDraft, firstRow);
                         if (diffs) {
                             // User corrected the AI. Log it for RLHF.
                             const rlhfData = {
                                 timestamp: new Date().toISOString(),
-                                rawEntry: row.rawEntry,
-                                originalLanguage: row.detectedLanguage,
-                                aiPrediction: row.originalDraft,
+                                rawEntry: firstRow.rawEntry,
+                                originalLanguage: firstRow.detectedLanguage,
+                                aiPrediction: firstRow.originalDraft,
                                 userCorrection: {
-                                    type: row.type,
-                                    itemName: row.itemName,
-                                    quantity: row.quantity,
-                                    unit: row.unit,
-                                    unitPrice: row.unitPrice,
-                                    totalAmount: row.totalAmount,
-                                    counterpartyName: row.counterpartyName,
-                                    entryDate: row.entryDate,
+                                    type: firstRow.type,
+                                    itemName: firstRow.itemName,
+                                    quantity: firstRow.quantity,
+                                    unit: firstRow.unit,
+                                    unitPrice: firstRow.unitPrice,
+                                    totalAmount: firstRow.totalAmount,
+                                    counterpartyName: firstRow.counterpartyName,
+                                    entryDate: firstRow.entryDate,
                                 },
                                 differences: diffs
                             };
-                            
-                            // Append to JSONL file
-                            fs.appendFileSync(rlhfFilePath, JSON.stringify(rlhfData) + '\n');
+                            // Save to MongoDB
+                            await RlhfEntry.create({
+                                userEmail: decoded.email,
+                                rawEntry: rlhfData.rawEntry,
+                                originalLanguage: rlhfData.originalLanguage,
+                                aiPrediction: rlhfData.aiPrediction,
+                                userCorrection: rlhfData.userCorrection,
+                                differences: rlhfData.differences
+                            });
                             rlhfEntriesCount++;
                         }
                     }
 
+                    // Map all grouped rows to drafts
+                    const finalDrafts = groupedRows.map(row => ({
+                        type: row.type,
+                        itemName: row.itemName,
+                        quantity: row.quantity,
+                        unit: row.unit,
+                        unitPrice: row.unitPrice,
+                        totalAmount: row.totalAmount,
+                        counterpartyName: row.counterpartyName,
+                        entryDate: row.entryDate,
+                        confidenceNote: row.confidenceNote,
+                    }));
+
                     // Update the doc
                     await LedgerEntry.updateOne(
-                        { _id: row._id, userEmail: decoded.email },
+                        { _id: id, userEmail: decoded.email },
                         {
                             $set: {
-                                "draft.type": row.type,
-                                "draft.itemName": row.itemName,
-                                "draft.quantity": row.quantity,
-                                "draft.unit": row.unit,
-                                "draft.unitPrice": row.unitPrice,
-                                "draft.totalAmount": row.totalAmount,
-                                "draft.counterpartyName": row.counterpartyName,
-                                "draft.entryDate": row.entryDate,
-                                "draft.confidenceNote": row.confidenceNote,
+                                drafts: finalDrafts,
                                 status: 'ready'
                             }
                         }
                     );
                     
-                    savedEntries.push({ clientSideId: row.id, _id: entryDoc._id });
+                    for (const row of groupedRows) {
+                        savedEntries.push({ clientSideId: row.id, _id: entryDoc._id });
+                    }
                 }
-            } else {
+            }
+
+            for (const row of manualRows) {
                 // It's a manually added row
-                entryDoc = await LedgerEntry.create({
+                let entryDoc = await LedgerEntry.create({
                     userEmail: decoded.email,
                     username: decoded.username,
                     rawEntry: row.rawEntry || 'Manually added entry',
@@ -120,7 +142,7 @@ const saveLedgerEntries = async (req, res) => {
                     missingFields: [],
                     confidence: 100,
                     normalizedInput: row.rawEntry,
-                    draft: {
+                    drafts: [{
                         type: row.type,
                         itemName: row.itemName,
                         quantity: row.quantity,
@@ -130,12 +152,11 @@ const saveLedgerEntries = async (req, res) => {
                         counterpartyName: row.counterpartyName,
                         entryDate: row.entryDate,
                         confidenceNote: row.confidenceNote,
-                    },
+                    }],
                 });
                 
                 savedEntries.push({ clientSideId: row.id, _id: entryDoc._id });
             }
-        }
 
         return res.status(200).json({
             message: 'Entries saved successfully',
