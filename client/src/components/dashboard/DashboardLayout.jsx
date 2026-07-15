@@ -5,7 +5,7 @@ const DashboardLayout = ({ userName, userEmail, onLogout, children, heroBadge = 
     const userInitial = userName ? userName.charAt(0).toUpperCase() : 'T';
 
     return (
-        <div className="min-h-screen bg-[#f8fafc] text-slate-900">
+        <div className="min-h-screen flex flex-col bg-[#f8fafc] text-slate-900">
             {/* Sticky slim top navigation bar */}
             <header className="sticky top-0 z-30 w-full border-b border-slate-200 bg-white/90 shadow-sm backdrop-blur-xl">
                 <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -57,9 +57,9 @@ const DashboardLayout = ({ userName, userEmail, onLogout, children, heroBadge = 
             </header>
 
             {/* Main content body */}
-            <main className="mx-auto w-full max-w-7xl px-4 pb-40 pt-4 sm:px-6 lg:px-8">
+            <main className="flex-1 flex flex-col mx-auto w-full max-w-7xl px-4 pb-24 pt-4 sm:px-6 lg:px-8">
                 {/* Greeting banner (accessible & clean) */}
-                <div className="mb-6 mt-2 flex flex-col gap-1 text-left">
+                <div className="shrink-0 mb-6 mt-2 flex flex-col gap-1 text-left">
                     <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 sm:text-sm">{heroBadge}</p>
                     <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl lg:text-4xl">
                         How is the market today, <span className="text-indigo-600">{userName || 'Trader'}</span>?
@@ -68,7 +68,7 @@ const DashboardLayout = ({ userName, userEmail, onLogout, children, heroBadge = 
                 </div>
 
                 {/* Subpage content */}
-                <div className="pb-2">{children}</div>
+                <div className="flex-1 flex flex-col pb-2">{children}</div>
             </main>
         </div>
     );

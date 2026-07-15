@@ -2,8 +2,8 @@ import { ArrowUpRight, ArrowDownRight, TrendingUp, Wallet, CheckCircle2 } from '
 import { getTranslation } from '../../utils/translations';
 
 const DashboardHome = ({ stats, appLanguage = 'en' }) => (
-    <section className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
-        <article className="grid gap-5">
+    <section className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr] pb-4">
+        <article className="grid gap-5 h-fit">
             {/* Hero Balance Card */}
             <div className="col-span-1 rounded-3xl sm:rounded-4xl bg-indigo-600 p-6 sm:p-8 text-white shadow-lg lg:col-span-2" data-animate-card>
                 <p className="text-xs sm:text-sm font-bold text-indigo-200 uppercase tracking-wider">{getTranslation(appLanguage, 'currentWeek')}</p>

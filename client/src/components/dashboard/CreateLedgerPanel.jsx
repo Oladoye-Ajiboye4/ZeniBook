@@ -380,117 +380,9 @@ const CreateLedgerPanel = () => {
     const modeLabel = `Input mode: ${inputMode}`;
 
     return (
-        <section className="mx-auto grid max-w-5xl gap-5">
-            <div className="rounded-3xl sm:rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6" data-animate-card>
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                    <div>
-                        <p className="text-lg font-semibold uppercase tracking-[0.18em] text-slate-500">The AI entry sandbox</p>
-                        <h2 className="mt-2 text-3xl sm:text-4xl font-black tracking-tight text-slate-900">Write, speak, or attach a receipt.</h2>
-                        <p className="mt-3 text-lg leading-relaxed text-slate-600">The ledger parses one clean note at a time and reveals the verification table only after the input is valid.</p>
-                    </div>
-                    <div className="flex flex-col items-start sm:items-end gap-3">
-                        <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-50 text-teal-500">
-                            <Sparkles className="h-7 w-7" />
-                        </span>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setInputMode((current) => {
-                                    const currentIndex = inputModes.indexOf(current);
-                                    return inputModes[(currentIndex + 1) % inputModes.length];
-                                });
-                            }}
-                            className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-700 transition active:scale-95"
-                        >
-                            <Globe className="h-4 w-4" />
-                            {modeLabel}
-                        </button>
-                    </div>
-                </div>
-
-                <div className="mt-6 flex flex-col items-center justify-center">
-                    {followUpQuestions.length === 0 && (
-                        <div className="w-full max-w-3xl rounded-4xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
-                            <div className="flex flex-wrap items-center gap-3">
-                                <button
-                                    ref={voiceButtonRef}
-                                    type="button"
-                                    disabled={isProcessing && !isListening}
-                                    onClick={(event) => {
-                                        handleVoiceRecord();
-                                        animateTap(event.currentTarget);
-                                    }}
-                                    className={`inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full px-4 text-base font-semibold shadow-[0_18px_32px_-22px_rgba(99,102,241,0.9)] transition cursor-pointer disabled:opacity-50 ${
-                                        isListening 
-                                        ? 'bg-rose-500 text-white hover:bg-rose-600' 
-                                        : 'bg-indigo-500 text-white hover:bg-indigo-600'
-                                    }`}
-                                >
-                                    <Mic className="h-5 w-5" />
-                                    <span>{isListening ? 'Stop recording' : 'Record voice'}</span>
-                                </button>
-
-                                <input 
-                                    type="file"
-                                    ref={fileInputRef}
-                                    onChange={handleReceiptUpload}
-                                    className="hidden"
-                                    accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx"
-                                />
-                                <button
-                                    type="button"
-                                    disabled={isProcessing}
-                                    onClick={(event) => {
-                                        if (fileInputRef.current) fileInputRef.current.click();
-                                        animateTap(event.currentTarget);
-                                    }}
-                                    className="inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-teal-300 bg-teal-50 px-4 text-base font-semibold text-teal-700 transition disabled:opacity-50"
-                                >
-                                    <Camera className="h-5 w-5" />
-                                    <span>Add receipt note</span>
-                                </button>
-                            </div>
-
-                            <label className="mt-4 block">
-                                <span className="mb-2 block text-lg font-semibold text-slate-900">Transaction note</span>
-                                <textarea
-                                    ref={textareaRef}
-                                    value={entry}
-                                    onChange={(event) => {
-                                        setEntry(event.target.value);
-                                        setError('');
-                                    }}
-                                    rows={7}
-                                    placeholder="Example: Sold 2 bags of rice for 45,000 naira to Iya Kemi."
-                                    className="min-h-64 w-full resize-none rounded-[1.75rem] border border-slate-200 bg-white p-5 text-lg text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
-                                />
-                            </label>
-
-                            <div className="mt-3 flex flex-col gap-2 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-                                <p>Keep it short and specific. You can mention sales, expenses, quantity, and amount.</p>
-                                <p className="font-semibold text-slate-700">{canProcess ? 'Ready to process' : 'Type at least 3 characters to continue.'}</p>
-                            </div>
-
-                            {error ? <p className="mt-3 text-base font-semibold text-rose-600">{error}</p> : null}
-
-                            <button
-                                type="button"
-                                onClick={(event) => {
-                                    animateTap(event.currentTarget);
-                                    handleProcess();
-                                }}
-                                disabled={!canProcess}
-                                className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-3xl bg-slate-900 px-5 text-lg font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                                <SendHorizontal className="h-5 w-5" />
-                                <span>{isProcessing ? 'Processing entry...' : 'Process entry'}</span>
-                            </button>
-                        </div>
-                    )}
-                </div>
-            </div>
-
-            {(followUpQuestions.length > 0 || rows.length > 0) && (
+        <section className="flex flex-col min-h-full gap-5 max-w-5xl mx-auto w-full pb-4">
+            <div className="flex flex-col space-y-4">
+                {(followUpQuestions.length > 0 || rows.length > 0) && (
                 <div className="rounded-3xl sm:rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6" data-animate-card>
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
@@ -812,6 +704,118 @@ const CreateLedgerPanel = () => {
                     )}
                 </div>
             )}
+
+            </div>
+
+            <div className="sticky bottom-20 z-20 shrink-0 rounded-3xl sm:rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6" data-animate-card>
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                    <div>
+                        <p className="text-lg font-semibold uppercase tracking-[0.18em] text-slate-500">The AI entry sandbox</p>
+                        <h2 className="mt-2 text-3xl sm:text-4xl font-black tracking-tight text-slate-900">Write, speak, or attach a receipt.</h2>
+                        <p className="mt-3 text-lg leading-relaxed text-slate-600">The ledger parses one clean note at a time and reveals the verification table only after the input is valid.</p>
+                    </div>
+                    <div className="flex flex-col items-start sm:items-end gap-3">
+                        <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-50 text-teal-500">
+                            <Sparkles className="h-7 w-7" />
+                        </span>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setInputMode((current) => {
+                                    const currentIndex = inputModes.indexOf(current);
+                                    return inputModes[(currentIndex + 1) % inputModes.length];
+                                });
+                            }}
+                            className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-700 transition active:scale-95"
+                        >
+                            <Globe className="h-4 w-4" />
+                            {modeLabel}
+                        </button>
+                    </div>
+                </div>
+
+                <div className="mt-6 flex flex-col items-center justify-center">
+                    {followUpQuestions.length === 0 && (
+                        <div className="w-full max-w-3xl rounded-4xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+                            <div className="flex flex-wrap items-center gap-3">
+                                <button
+                                    ref={voiceButtonRef}
+                                    type="button"
+                                    disabled={isProcessing && !isListening}
+                                    onClick={(event) => {
+                                        handleVoiceRecord();
+                                        animateTap(event.currentTarget);
+                                    }}
+                                    className={`inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full px-4 text-base font-semibold shadow-[0_18px_32px_-22px_rgba(99,102,241,0.9)] transition cursor-pointer disabled:opacity-50 ${
+                                        isListening 
+                                        ? 'bg-rose-500 text-white hover:bg-rose-600' 
+                                        : 'bg-indigo-500 text-white hover:bg-indigo-600'
+                                    }`}
+                                >
+                                    <Mic className="h-5 w-5" />
+                                    <span>{isListening ? 'Stop recording' : 'Record voice'}</span>
+                                </button>
+
+                                <input 
+                                    type="file"
+                                    ref={fileInputRef}
+                                    onChange={handleReceiptUpload}
+                                    className="hidden"
+                                    accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx"
+                                />
+                                <button
+                                    type="button"
+                                    disabled={isProcessing}
+                                    onClick={(event) => {
+                                        if (fileInputRef.current) fileInputRef.current.click();
+                                        animateTap(event.currentTarget);
+                                    }}
+                                    className="inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-teal-300 bg-teal-50 px-4 text-base font-semibold text-teal-700 transition disabled:opacity-50"
+                                >
+                                    <Camera className="h-5 w-5" />
+                                    <span>Add receipt note</span>
+                                </button>
+                            </div>
+
+                            <label className="mt-4 block">
+                                <span className="mb-2 block text-lg font-semibold text-slate-900">Transaction note</span>
+                                <textarea
+                                    ref={textareaRef}
+                                    value={entry}
+                                    onChange={(event) => {
+                                        setEntry(event.target.value);
+                                        setError('');
+                                    }}
+                                    rows={7}
+                                    placeholder="Example: Sold 2 bags of rice for 45,000 naira to Iya Kemi."
+                                    className="min-h-64 w-full resize-none rounded-[1.75rem] border border-slate-200 bg-white p-5 text-lg text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+                                />
+                            </label>
+
+                            <div className="mt-3 flex flex-col gap-2 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+                                <p>Keep it short and specific. You can mention sales, expenses, quantity, and amount.</p>
+                                <p className="font-semibold text-slate-700">{canProcess ? 'Ready to process' : 'Type at least 3 characters to continue.'}</p>
+                            </div>
+
+                            {error ? <p className="mt-3 text-base font-semibold text-rose-600">{error}</p> : null}
+
+                            <button
+                                type="button"
+                                onClick={(event) => {
+                                    animateTap(event.currentTarget);
+                                    handleProcess();
+                                }}
+                                disabled={!canProcess}
+                                className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-3xl bg-slate-900 px-5 text-lg font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                <SendHorizontal className="h-5 w-5" />
+                                <span>{isProcessing ? 'Processing entry...' : 'Process entry'}</span>
+                            </button>
+                        </div>
+                    )}
+                </div>
+            </div>
+
         </section>
     );
 };

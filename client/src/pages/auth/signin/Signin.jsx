@@ -9,10 +9,98 @@ import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth, signInWithPopup, GoogleAuthProvider, GithubAuthProvider } from 'firebase/auth';
 import { ArrowRight, GitBranch, ShieldCheck, Sparkles, Mail } from 'lucide-react';
 import AuthShell from '../../../components/AuthShell';
+import { useState, useMemo } from 'react';
+
+const LANGUAGE_STORAGE_KEY = 'zenibook.homepage.language';
+
+const copyByLanguage = {
+  en: {
+    eyebrow: 'Welcome back',
+    title: 'Sign in and keep your money story sharp-sharp.',
+    subtitle: 'Your account is ready for a clean return into the dashboard.',
+    bullet1Label: 'Secure entry',
+    bullet1Copy: 'Your login stays protected and simple.',
+    bullet2Label: 'Fast access',
+    bullet2Copy: 'Get back to your market ledger quickly.',
+    footerText: 'New to ZeniBook?',
+    footerLink: 'Create your trader account.',
+    headingEyebrow: 'Login',
+    headingTitle: 'Welcome trader, let\'s continue.',
+    headingSubtitle: 'Use your phone or email. We keep the form calm, clear, and easy to tap.',
+    labelEmail: 'Phone or Email',
+    placeholderEmail: 'you@example.com',
+    labelPassword: 'Password',
+    placeholderPassword: 'Your password',
+    lostKeys: 'Lost your keys?',
+    btnSigningIn: 'Signing In...',
+    btnSignIn: 'Sign In',
+    btnNewHere: "I'm New Here",
+    btnGoHome: 'Go Home',
+    continueWith: 'Or continue with',
+    googleSignIn: 'Google sign in',
+  },
+  yo: {
+    eyebrow: 'E kaabo pada',
+    title: 'Wọlé ki o si tesiwaju pẹlu akosile owo rẹ.',
+    subtitle: 'Akanti rẹ ti ṣetan fun iṣẹ rẹ ninu dashboard.',
+    bullet1Label: 'Abo to daju',
+    bullet1Copy: 'Wíwọlé rẹ wa ni ailewu ati irọrun.',
+    bullet2Label: 'Iṣẹ iyara',
+    bullet2Copy: 'Pada si iwe owo ọja rẹ ni kiakia.',
+    footerText: 'Ṣe o jẹ tuntun si ZeniBook?',
+    footerLink: 'Ṣii akanti oniṣowo rẹ.',
+    headingEyebrow: 'Wọlé',
+    headingTitle: 'Kábọ̀ trader, jẹ ki a tẹsiwaju.',
+    headingSubtitle: 'Lo foonu tabi imeeli rẹ. A jẹ ki fọọmu yii rọrun, kede, ati rọrun lati lo.',
+    labelEmail: 'Foonu tabi Imeeli',
+    placeholderEmail: 'you@example.com',
+    labelPassword: 'Ọrọigbaniwọle',
+    placeholderPassword: 'Ọrọigbaniwọle rẹ',
+    lostKeys: 'Se o gbagbe ọrọigbaniwọle?',
+    btnSigningIn: 'A n wọlé...',
+    btnSignIn: 'Wọlé',
+    btnNewHere: 'Mo jẹ tuntun nibi',
+    btnGoHome: 'Lọ si Ile',
+    continueWith: 'Tabi tẹsiwaju pẹlu',
+    googleSignIn: 'Wọlé pẹlu Google',
+  },
+  pcm: {
+    eyebrow: 'Welcome back',
+    title: 'Sign in make your money story dey sharp-sharp.',
+    subtitle: 'Your account dey ready make you enter dashboard clean.',
+    bullet1Label: 'Secure entry',
+    bullet1Copy: 'Your login dey protected and simple.',
+    bullet2Label: 'Fast access',
+    bullet2Copy: 'Go back to your market ledger sharp-sharp.',
+    footerText: 'You be new to ZeniBook?',
+    footerLink: 'Create your trader account.',
+    headingEyebrow: 'Login',
+    headingTitle: 'Welcome trader, make we continue.',
+    headingSubtitle: 'Use your phone or email. We make the form clear and easy to tap.',
+    labelEmail: 'Phone or Email',
+    placeholderEmail: 'you@example.com',
+    labelPassword: 'Password',
+    placeholderPassword: 'Your password',
+    lostKeys: 'You don forget your password?',
+    btnSigningIn: 'Signing In...',
+    btnSignIn: 'Sign In',
+    btnNewHere: "I Be New Here",
+    btnGoHome: 'Go Home',
+    continueWith: 'Or continue with',
+    googleSignIn: 'Google sign in',
+  }
+};
 
 const Signin = () => {
   const signinUrl = `${import.meta.env.VITE_BASE_URL}manual-signin`;
   const navigate = useNavigate();
+
+  const [language] = useState(() => {
+    const storedLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    return ['en', 'yo', 'pcm'].includes(storedLanguage) ? storedLanguage : 'en';
+  });
+
+  const text = useMemo(() => copyByLanguage[language] || copyByLanguage.en, [language]);
 
   const notify = () => {
     toast.success('Sign in Successful!', {
@@ -185,33 +273,33 @@ const Signin = () => {
 
   return (
     <AuthShell
-      eyebrow="Welcome back"
-      title="Sign in and keep your money story sharp-sharp."
-      subtitle="Káwọn oníṣòwò, your account dey ready for a clean return into the dashboard."
+      eyebrow={text.eyebrow}
+      title={text.title}
+      subtitle={text.subtitle}
       bullets={[
-        { icon: <ShieldCheck className="h-5 w-5" />, label: 'Secure entry', copy: 'Your login stays protected and simple.' },
-        { icon: <Sparkles className="h-5 w-5" />, label: 'Fast access', copy: 'Get back to your market ledger quickly.' },
+        { icon: <ShieldCheck className="h-5 w-5" />, label: text.bullet1Label, copy: text.bullet1Copy },
+        { icon: <Sparkles className="h-5 w-5" />, label: text.bullet2Label, copy: text.bullet2Copy },
       ]}
       footer={
         <p className="text-center text-lg text-slate-600">
-          New to ZeniBook? <Link to="/signup" className="font-semibold text-indigo-600">Create your trader account.</Link>
+          {text.footerText} <Link to="/signup" className="font-semibold text-indigo-600">{text.footerLink}</Link>
         </p>
       }
     >
       <div className="space-y-6">
         <div className="space-y-3">
-          <p className="text-lg font-semibold uppercase tracking-[0.22em] text-slate-500">Login / Wọlé</p>
-          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900">Kábọ̀ trader, let&apos;s continue.</h1>
-          <p className="text-lg leading-relaxed text-slate-600">Use your phone or email. We keep the form calm, clear, and easy to tap.</p>
+          <p className="text-lg font-semibold uppercase tracking-[0.22em] text-slate-500">{text.headingEyebrow}</p>
+          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900">{text.headingTitle}</h1>
+          <p className="text-lg leading-relaxed text-slate-600">{text.headingSubtitle}</p>
         </div>
 
         <form className="space-y-5" onSubmit={formik.handleSubmit}>
-          <InputField type="text" name="email" label="Phone or Email" placeholder="you@example.com" formik={formik} autoComplete="email" inputMode="email" />
-          <InputField type="password" name="password" label="Password" placeholder="Your password" formik={formik} autoComplete="current-password" />
+          <InputField type="text" name="email" label={text.labelEmail} placeholder={text.placeholderEmail} formik={formik} autoComplete="email" inputMode="email" />
+          <InputField type="password" name="password" label={text.labelPassword} placeholder={text.placeholderPassword} formik={formik} autoComplete="current-password" />
 
           <div className="flex justify-end">
             <Link to="/forgot-password" className="text-lg font-semibold text-indigo-600">
-              Lost your keys?
+              {text.lostKeys}
             </Link>
           </div>
 
@@ -220,25 +308,25 @@ const Signin = () => {
             className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-3xl bg-indigo-500 px-5 text-lg font-bold text-white shadow-[0_18px_36px_-24px_rgba(99,102,241,0.85)] transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
             disabled={!formik.isValid || formik.isSubmitting}
           >
-            <span>{formik.isSubmitting ? 'Signing In...' : 'Sign In / Wọlé'}</span>
+            <span>{formik.isSubmitting ? text.btnSigningIn : text.btnSignIn}</span>
             <ArrowRight className="h-5 w-5" />
           </button>
         </form>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Link to="/signup" className="inline-flex min-h-14 items-center justify-center rounded-3xl border border-slate-200 bg-slate-50 px-5 text-lg font-semibold text-slate-900 transition active:scale-95">
-            I&apos;m New Here
+            {text.btnNewHere}
           </Link>
           <Link to="/" className="inline-flex min-h-14 items-center justify-center rounded-3xl border border-teal-300 bg-teal-50 px-5 text-lg font-semibold text-slate-900 transition active:scale-95">
-            Go Home
+            {text.btnGoHome}
           </Link>
         </div>
 
         <div className="space-y-3 rounded-[1.75rem] border border-slate-200 bg-slate-50 p-5">
-          <p className="text-lg font-semibold text-slate-500">Or continue with</p>
+          <p className="text-lg font-semibold text-slate-500">{text.continueWith}</p>
           <button type="button" onClick={() => googleSignInBtn()} className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-3xl border border-slate-200 bg-white px-5 text-lg font-semibold text-slate-900 transition active:scale-95">
             <Mail className="h-5 w-5 text-indigo-500" />
-            <span>Google sign in</span>
+            <span>{text.googleSignIn}</span>
           </button>
         </div>
       </div>

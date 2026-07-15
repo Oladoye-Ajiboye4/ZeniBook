@@ -9,11 +9,117 @@ import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth, signInWithPopup, GoogleAuthProvider, GithubAuthProvider } from 'firebase/auth';
 import { ArrowRight, GitBranch, Sparkles, UserPlus } from 'lucide-react';
 import AuthShell from '../../../components/AuthShell';
+import { useState, useMemo } from 'react';
+
+const LANGUAGE_STORAGE_KEY = 'zenibook.homepage.language';
+
+const copyByLanguage = {
+  en: {
+    eyebrow: 'New trader onboarding',
+    title: 'Join ZeniBook and start your money story today.',
+    subtitle: 'Register now. We keep the flow warm, respectful, and easy to follow.',
+    bullet1Label: 'Quick setup',
+    bullet1Copy: 'Create your account in a few easy steps.',
+    bullet2Label: 'Local language hints',
+    bullet2Copy: 'English, Yoruba, and Pidgin stay side by side.',
+    footerText: 'Already have an account?',
+    footerLink: 'Go back to sign in.',
+    headingEyebrow: 'Sign Up',
+    headingTitle: 'Build your trader account.',
+    headingSubtitle: 'Use simple details, then move straight into the dashboard when you\'re ready.',
+    labelUsername: 'Trader Name',
+    placeholderUsername: 'e.g. Ayo Market',
+    hintUsername: 'Your display name for the dashboard.',
+    labelEmail: 'Phone or Email',
+    placeholderEmail: 'you@example.com',
+    hintEmail: 'We use this to secure your account.',
+    labelPassword: 'Password',
+    placeholderPassword: 'Create password',
+    hintPassword: 'Use 8+ characters with mixed cases and a number.',
+    labelConfirm: 'Confirm Password',
+    placeholderConfirm: 'Repeat password',
+    btnCreating: 'Creating Account...',
+    btnCreate: 'Create Account',
+    btnBackSignin: 'Back to Sign In',
+    btnGoHome: 'Go Home',
+    continueWith: 'Or continue with',
+    googleSignUp: 'Google sign up',
+  },
+  yo: {
+    eyebrow: 'Iforukọsilẹ oniṣowo tuntun',
+    title: 'Darapọ mọ ZeniBook ki o bẹrẹ itan owo rẹ loni.',
+    subtitle: 'Forúkọsílẹ̀ bayii. Igbese naa rọrun, bọwọ fun ọ, o si rọrun lati tẹle.',
+    bullet1Label: 'Eto iyara',
+    bullet1Copy: 'Ṣẹda akanti rẹ ni awọn igbese diẹ.',
+    bullet2Label: 'Ede ibilẹ',
+    bullet2Copy: 'A n lo Gẹẹsi, Yoruba, ati Pidgin lapapo.',
+    footerText: 'Ṣe o ti ni akanti tẹlẹ?',
+    footerLink: 'Lọ pada lati wọlé.',
+    headingEyebrow: 'Forúkọsílẹ̀',
+    headingTitle: 'Ṣẹda akanti oniṣowo rẹ.',
+    headingSubtitle: 'Lo awọn alaye ti o rọrun, lẹhinna wọle si dashboard nigbati o ba ṣetan.',
+    labelUsername: 'Orukọ Oniṣowo',
+    placeholderUsername: 'b.a. Ayo Market',
+    hintUsername: 'Orukọ rẹ fun dashboard.',
+    labelEmail: 'Foonu tabi Imeeli',
+    placeholderEmail: 'you@example.com',
+    hintEmail: 'A n lo eyi lati daabobo akanti rẹ.',
+    labelPassword: 'Ọrọigbaniwọle',
+    placeholderPassword: 'Ṣẹda ọrọigbaniwọle',
+    hintPassword: 'Lo ohun kikọ 8+ pẹlu lẹta nla, kekere ati nọmba.',
+    labelConfirm: 'Jẹrisi Ọrọigbaniwọle',
+    placeholderConfirm: 'Tẹ ọrọigbaniwọle lẹẹkan si',
+    btnCreating: 'A n ṣẹda akanti...',
+    btnCreate: 'Ṣẹda Akanti',
+    btnBackSignin: 'Pada si Wọlé',
+    btnGoHome: 'Lọ si Ile',
+    continueWith: 'Tabi tẹsiwaju pẹlu',
+    googleSignUp: 'Forukọsilẹ pẹlu Google',
+  },
+  pcm: {
+    eyebrow: 'New trader register',
+    title: 'Join ZeniBook make you start your money story today.',
+    subtitle: 'Register now. We make am simple and easy to follow.',
+    bullet1Label: 'Quick setup',
+    bullet1Copy: 'Create your account sharp-sharp.',
+    bullet2Label: 'Local language',
+    bullet2Copy: 'English, Yoruba, and Pidgin dey for you.',
+    footerText: 'You don get account already?',
+    footerLink: 'Go back to sign in.',
+    headingEyebrow: 'Sign Up',
+    headingTitle: 'Build your trader account.',
+    headingSubtitle: 'Use simple details, then enter dashboard when you dey ready.',
+    labelUsername: 'Trader Name',
+    placeholderUsername: 'e.g. Ayo Market',
+    hintUsername: 'Your name for the dashboard.',
+    labelEmail: 'Phone or Email',
+    placeholderEmail: 'you@example.com',
+    hintEmail: 'We dey use this one to secure your account.',
+    labelPassword: 'Password',
+    placeholderPassword: 'Create password',
+    hintPassword: 'Make e reach 8 characters with big/small letter and number.',
+    labelConfirm: 'Confirm Password',
+    placeholderConfirm: 'Repeat password',
+    btnCreating: 'Creating Account...',
+    btnCreate: 'Create Account',
+    btnBackSignin: 'Back to Sign In',
+    btnGoHome: 'Go Home',
+    continueWith: 'Or continue with',
+    googleSignUp: 'Google sign up',
+  }
+};
 
 const Signup = () => {
   const signupUrl = `${import.meta.env.VITE_BASE_URL}handle-signup`;
   const manualSignupUrl = `${import.meta.env.VITE_BASE_URL}manual-signup`;
   const navigate = useNavigate();
+
+  const [language] = useState(() => {
+    const storedLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    return ['en', 'yo', 'pcm'].includes(storedLanguage) ? storedLanguage : 'en';
+  });
+
+  const text = useMemo(() => copyByLanguage[language] || copyByLanguage.en, [language]);
 
   const notify = () => {
     toast.success('Sign up Successful!', {
@@ -170,56 +276,56 @@ const Signup = () => {
 
   return (
     <AuthShell
-      eyebrow="New trader onboarding"
-      title="Join ZeniBook and start your money story today."
-      subtitle="Forúkọsílẹ̀ now. We keep the flow warm, respectful, and easy to follow."
+      eyebrow={text.eyebrow}
+      title={text.title}
+      subtitle={text.subtitle}
       bullets={[
-        { icon: <UserPlus className="h-5 w-5" />, label: 'Quick setup', copy: 'Create your account in a few easy steps.' },
-        { icon: <Sparkles className="h-5 w-5" />, label: 'Local language hints', copy: 'English, Yoruba, and Pidgin stay side by side.' },
+        { icon: <UserPlus className="h-5 w-5" />, label: text.bullet1Label, copy: text.bullet1Copy },
+        { icon: <Sparkles className="h-5 w-5" />, label: text.bullet2Label, copy: text.bullet2Copy },
       ]}
       footer={
         <p className="text-center text-lg text-slate-600">
-          Already have an account? <Link to="/signin" className="font-semibold text-indigo-600">Go back to sign in.</Link>
+          {text.footerText} <Link to="/signin" className="font-semibold text-indigo-600">{text.footerLink}</Link>
         </p>
       }
     >
       <div className="space-y-6">
         <div className="space-y-3">
-          <p className="text-lg font-semibold uppercase tracking-[0.22em] text-slate-500">Sign Up / Forúkọsílẹ̀</p>
-          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900">Build your trader account.</h1>
-          <p className="text-lg leading-relaxed text-slate-600">Use simple details, then move straight into the dashboard when you&apos;re ready.</p>
+          <p className="text-lg font-semibold uppercase tracking-[0.22em] text-slate-500">{text.headingEyebrow}</p>
+          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900">{text.headingTitle}</h1>
+          <p className="text-lg leading-relaxed text-slate-600">{text.headingSubtitle}</p>
         </div>
 
         <form className="space-y-5" onSubmit={formik.handleSubmit}>
-          <InputField type="text" name="username" label="Trader Name" placeholder="e.g. Ayo Market" hint="Your display name for the dashboard." formik={formik} autoComplete="username" />
-          <InputField type="text" name="email" label="Phone or Email" placeholder="you@example.com" hint="We use this to secure your account." formik={formik} autoComplete="email" inputMode="email" />
-          <InputField type="password" name="password" label="Password" placeholder="Create password" hint="Use 8+ characters with mixed cases and a number." formik={formik} autoComplete="new-password" />
-          <InputField type="password" name="confirmPassword" label="Confirm Password" placeholder="Repeat password" formik={formik} autoComplete="new-password" />
+          <InputField type="text" name="username" label={text.labelUsername} placeholder={text.placeholderUsername} hint={text.hintUsername} formik={formik} autoComplete="username" />
+          <InputField type="text" name="email" label={text.labelEmail} placeholder={text.placeholderEmail} hint={text.hintEmail} formik={formik} autoComplete="email" inputMode="email" />
+          <InputField type="password" name="password" label={text.labelPassword} placeholder={text.placeholderPassword} hint={text.hintPassword} formik={formik} autoComplete="new-password" />
+          <InputField type="password" name="confirmPassword" label={text.labelConfirm} placeholder={text.placeholderConfirm} formik={formik} autoComplete="new-password" />
 
           <button
             type="submit"
             className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-3xl bg-teal-400 px-5 text-lg font-bold text-slate-900 shadow-[0_18px_36px_-24px_rgba(45,212,191,0.85)] transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
             disabled={!formik.isValid || formik.isSubmitting}
           >
-            <span>{formik.isSubmitting ? 'Creating Account...' : 'Create Account / Wọlé'}</span>
+            <span>{formik.isSubmitting ? text.btnCreating : text.btnCreate}</span>
             <ArrowRight className="h-5 w-5" />
           </button>
         </form>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Link to="/signin" className="inline-flex min-h-14 items-center justify-center rounded-3xl border border-slate-200 bg-slate-50 px-5 text-lg font-semibold text-slate-900 transition active:scale-95">
-            Back to Sign In
+            {text.btnBackSignin}
           </Link>
           <Link to="/" className="inline-flex min-h-14 items-center justify-center rounded-3xl border border-teal-300 bg-teal-50 px-5 text-lg font-semibold text-slate-900 transition active:scale-95">
-            Go Home
+            {text.btnGoHome}
           </Link>
         </div>
 
         <div className="space-y-3 rounded-[1.75rem] border border-slate-200 bg-slate-50 p-5">
-          <p className="text-lg font-semibold text-slate-500">Or continue with</p>
+          <p className="text-lg font-semibold text-slate-500">{text.continueWith}</p>
           <button type="button" onClick={() => googleSignUpBtn()} className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-3xl border border-slate-200 bg-white px-5 text-lg font-semibold text-slate-900 transition active:scale-95">
             <Sparkles className="h-5 w-5 text-indigo-500" />
-            <span>Google sign up</span>
+            <span>{text.googleSignUp}</span>
           </button>
          
         </div>
