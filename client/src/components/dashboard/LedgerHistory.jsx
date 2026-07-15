@@ -2,15 +2,9 @@ import { useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { Edit3, Filter, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { getTranslation } from '../../utils/translations';
 
-const entries = [
-    { id: 1, type: 'sale', title: 'Eko yam and pepper', amount: 12500, note: 'Sold to regular customer', time: '08:20' },
-    { id: 2, type: 'expense', title: 'Transport to lane', amount: 2400, note: 'Motor park fare', time: '10:05' },
-    { id: 3, type: 'sale', title: 'Tomato crate', amount: 8200, note: 'Cash payment', time: '12:15' },
-    { id: 4, type: 'expense', title: 'Ice block and bag', amount: 1500, note: 'Preserve stock', time: '14:40' },
-];
-
-const LedgerHistory = () => {
+const LedgerHistory = ({ entries = [], appLanguage = 'en' }) => {
     const listRef = useRef(null);
     const [filter, setFilter] = useState('all');
 
@@ -24,7 +18,7 @@ const LedgerHistory = () => {
         }
 
         return entries;
-    }, [filter]);
+    }, [filter, entries]);
 
     useGSAP(() => {
         gsap.from('[data-history-item]', {
@@ -40,14 +34,14 @@ const LedgerHistory = () => {
         <section ref={listRef} className="space-y-4 rounded-3xl sm:rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6 text-left">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <p className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider">Ledger records / Akojọpọ̀</p>
-                    <h2 className="mt-2 text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">Transaction history</h2>
+                    <p className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider">{getTranslation(appLanguage, 'ledgerRecords')}</p>
+                    <h2 className="mt-2 text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">{getTranslation(appLanguage, 'transactionHistory')}</h2>
                 </div>
                 <div className="flex flex-wrap gap-2">
                     {[
-                        { id: 'all', label: 'All / Gbogbo rẹ̀' },
-                        { id: 'sales', label: 'Sales / Owó Wọlé' },
-                        { id: 'expenses', label: 'Expenses / Owó Jáde' },
+                        { id: 'all', label: getTranslation(appLanguage, 'all') },
+                        { id: 'sales', label: getTranslation(appLanguage, 'salesValue') },
+                        { id: 'expenses', label: getTranslation(appLanguage, 'expensesValue') },
                     ].map((item) => {
                         const active = filter === item.id;
 
@@ -90,7 +84,7 @@ const LedgerHistory = () => {
                                 </p>
                                 <button type="button" className="inline-flex min-h-11 sm:min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-xl sm:rounded-2xl border border-slate-200 bg-white px-4 text-sm sm:text-lg font-bold text-slate-800 transition hover:bg-slate-50 active:scale-95 cursor-pointer">
                                     <Edit3 className="h-4 w-4" />
-                                    <span>Edit / Ṣàtúnṣe</span>
+                                    <span>{getTranslation(appLanguage, 'edit')}</span>
                                 </button>
                             </div>
                         </article>

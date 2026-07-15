@@ -1,6 +1,6 @@
 import { LogOut, ShieldCheck, UserCircle2 } from 'lucide-react';
 
-const DashboardLayout = ({ userName, userEmail, onLogout, children, heroBadge = 'ZeniBook / The AI Ledger' }) => {
+const DashboardLayout = ({ userName, userEmail, onLogout, children, heroBadge = 'ZeniBook / The AI Ledger', appLanguage = 'en', setAppLanguage = () => {} }) => {
     // Generate initials for the user avatar
     const userInitial = userName ? userName.charAt(0).toUpperCase() : 'T';
 
@@ -19,6 +19,18 @@ const DashboardLayout = ({ userName, userEmail, onLogout, children, heroBadge = 
 
                     {/* Right side options: Profile Info & Log out */}
                     <div className="flex items-center gap-3">
+                        {/* Language Selector */}
+                        <div className="flex items-center gap-1 bg-slate-50 border border-slate-100 rounded-xl px-2 py-1.5 sm:px-3 sm:py-2">
+                            <select 
+                                value={appLanguage} 
+                                onChange={(e) => setAppLanguage(e.target.value)}
+                                className="bg-transparent text-sm font-bold text-slate-700 outline-none cursor-pointer"
+                            >
+                                <option value="en">Eng</option>
+                                <option value="pcm">Pidgin</option>
+                                <option value="yo">Yoruba</option>
+                            </select>
+                        </div>
                         {/* Profile display: full details on desktop, avatar on mobile */}
                         <div className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-2 py-1.5 sm:px-3 sm:py-2">
                             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-100 font-bold text-indigo-700 text-sm">

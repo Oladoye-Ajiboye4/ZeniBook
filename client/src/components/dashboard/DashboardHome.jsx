@@ -1,63 +1,60 @@
-import { ArrowUpRight, ArrowDownRight, Wallet } from 'lucide-react';
+import { ArrowUpRight, ArrowDownRight, TrendingUp, Wallet, CheckCircle2 } from 'lucide-react';
+import { getTranslation } from '../../utils/translations';
 
-const formatMoney = (value) =>
-    new Intl.NumberFormat('en-NG', {
-        style: 'currency',
-        currency: 'NGN',
-        maximumFractionDigits: 0,
-    }).format(value);
-
-const DashboardHome = ({ stats }) => (
+const DashboardHome = ({ stats, appLanguage = 'en' }) => (
     <section className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
-        <article className="rounded-3xl sm:rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6 text-left" data-animate-card>
-            <div className="flex items-center justify-between gap-4">
-                <div>
-                    <p className="text-sm sm:text-base font-bold text-slate-500 uppercase tracking-wider">Balance (My Money) / Àṣẹ́kù Owó</p>
-                    <h2 className={`mt-2 text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight ${stats.balance >= 0 ? 'text-teal-500' : 'text-rose-500'}`}>
-                        {formatMoney(stats.balance)}
-                    </h2>
-                </div>
-                <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-3xl bg-slate-50 text-indigo-500 shrink-0">
-                    <Wallet className="h-7 w-7 sm:h-8 sm:w-8" />
+        <article className="grid gap-5">
+            {/* Hero Balance Card */}
+            <div className="col-span-1 rounded-3xl sm:rounded-4xl bg-indigo-600 p-6 sm:p-8 text-white shadow-lg lg:col-span-2" data-animate-card>
+                <p className="text-xs sm:text-sm font-bold text-indigo-200 uppercase tracking-wider">{getTranslation(appLanguage, 'currentWeek')}</p>
+                <h2 className="mt-2 text-4xl sm:text-5xl lg:text-7xl font-black tracking-tight">₦{stats?.balance?.toLocaleString() || 0}</h2>
+                <div className="mt-6 sm:mt-10 flex flex-wrap items-center gap-3">
+                    <span className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-white/20 px-3 text-sm font-bold backdrop-blur-md">
+                        <TrendingUp className="h-4 w-4" />
+                        {stats?.mood || ''}
+                    </span>
+                    <span className="text-sm font-semibold text-indigo-200">{stats?.moodNote || ''}</span>
                 </div>
             </div>
 
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                <div className="rounded-3xl bg-teal-50/70 p-5 text-left">
-                    <div className="flex items-center gap-3 text-teal-600">
-                        <ArrowUpRight className="h-5 w-5 shrink-0" />
-                        <p className="text-base sm:text-lg font-bold">Sales (Money In) / Owó Wọlé</p>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:col-span-2 lg:grid-cols-2">
+                <div className="flex flex-col justify-between rounded-3xl sm:rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6 text-left" data-animate-card>
+                    <div className="flex items-center gap-3">
+                        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-100 text-teal-600">
+                            <ArrowUpRight className="h-6 w-6" />
+                        </span>
+                        <p className="text-sm font-bold text-slate-400 uppercase tracking-wider">{getTranslation(appLanguage, 'salesValue')}</p>
                     </div>
-                    <p className="mt-3 text-2xl sm:text-3xl font-black text-slate-900">{formatMoney(stats.sales)}</p>
-                    <p className="mt-1 text-sm sm:text-base font-semibold text-slate-500">Money in today</p>
+                    <p className="mt-4 text-3xl sm:text-4xl font-black text-slate-900 leading-none">₦{stats?.sales?.toLocaleString() || 0}</p>
                 </div>
 
-                <div className="rounded-3xl bg-slate-100/80 p-5 text-left">
-                    <div className="flex items-center gap-3 text-slate-600">
-                        <ArrowDownRight className="h-5 w-5 shrink-0" />
-                        <p className="text-base sm:text-lg font-bold">Expenses (Money Out) / Owó Jáde</p>
+                <div className="flex flex-col justify-between rounded-3xl sm:rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6 text-left" data-animate-card>
+                    <div className="flex items-center gap-3">
+                        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-100 text-rose-600">
+                            <ArrowDownRight className="h-6 w-6" />
+                        </span>
+                        <p className="text-sm font-bold text-slate-400 uppercase tracking-wider">{getTranslation(appLanguage, 'expensesValue')}</p>
                     </div>
-                    <p className="mt-3 text-2xl sm:text-3xl font-black text-slate-900">{formatMoney(stats.expenses)}</p>
-                    <p className="mt-1 text-sm sm:text-base font-semibold text-slate-500">Money out today</p>
+                    <p className="mt-4 text-3xl sm:text-4xl font-black text-slate-900 leading-none">₦{stats?.expenses?.toLocaleString() || 0}</p>
                 </div>
             </div>
         </article>
 
         <aside className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1 text-left">
             <div className="rounded-3xl sm:rounded-4xl border border-slate-200 bg-white p-5" data-animate-card>
-                <p className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider">System Status / Ipo Iṣẹ́</p>
-                <p className="mt-2 text-xl sm:text-2xl font-black text-slate-900">Ready to record / Mo ṣetán</p>
-                <p className="mt-1.5 text-sm sm:text-base text-slate-500">Type a note, attach a receipt, or speak a voice note.</p>
+                <p className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider">{getTranslation(appLanguage, 'systemStatus')}</p>
+                <p className="mt-2 text-xl sm:text-2xl font-black text-slate-900">{getTranslation(appLanguage, 'readyToRecord')}</p>
+                <p className="mt-1.5 text-sm sm:text-base text-slate-500">{getTranslation(appLanguage, 'recordInstructions')}</p>
             </div>
             <div className="rounded-3xl sm:rounded-4xl border border-slate-200 bg-white p-5" data-animate-card>
-                <p className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider">Weekly Target / Àfojúsùn Ọ̀sẹ̀</p>
-                <p className="mt-2 text-xl sm:text-2xl font-black text-slate-900">{stats.weeklyTarget}% reached</p>
+                <p className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider">{getTranslation(appLanguage, 'weeklyTarget')}</p>
+                <p className="mt-2 text-xl sm:text-2xl font-black text-slate-900">{stats.weeklyTarget}% {getTranslation(appLanguage, 'reached')}</p>
                 <div className="mt-3 h-3.5 rounded-full bg-slate-100">
                     <div className="h-full rounded-full bg-indigo-500 transition-all duration-500" style={{ width: `${stats.weeklyTarget}%` }} />
                 </div>
             </div>
             <div className="rounded-3xl sm:rounded-4xl border border-slate-200 bg-white p-5" data-animate-card>
-                <p className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider">Market Update / Bi Ojà Ṣe N Lọ</p>
+                <p className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider">{getTranslation(appLanguage, 'marketUpdate')}</p>
                 <p className="mt-2 text-xl sm:text-2xl font-black text-slate-900">{stats.mood}</p>
                 <p className="mt-1.5 text-sm sm:text-base text-slate-500">{stats.moodNote}</p>
             </div>

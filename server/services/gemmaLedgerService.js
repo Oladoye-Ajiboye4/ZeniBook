@@ -91,7 +91,7 @@ const analyzeLedgerEntry = async ({ entry, source = 'text', preferredLanguage = 
     try {
         const response = await ai.models.generateContent({
             model: modelName,
-            contents: `Preferred response language: ${preferredLanguage}\nInput source: ${source}\nTransaction note: ${entry}`,
+            contents: `Current Date Context: ${today()} (Use this exact date for the transaction unless a different date is explicitly stated)\nPreferred response language: ${preferredLanguage}\nInput source: ${source}\nTransaction note: ${entry}`,
             config: {
                 systemInstruction: promptText,
                 responseMimeType: 'application/json',

@@ -30,6 +30,9 @@ const CreateLedgerPanel = () => {
     const [followUpQuestions, setFollowUpQuestions] = useState([]);
     const [source, setSource] = useState('text');
     const [error, setError] = useState('');
+    const [followUpAnswer, setFollowUpAnswer] = useState('');
+    const [pendingEntryText, setPendingEntryText] = useState('');
+    const [mobileViewStyle, setMobileViewStyle] = useState('horizontal');
 
     const normalizedEntry = entry.trim();
     const canProcess = normalizedEntry.length >= 3 && !isProcessing;
@@ -179,8 +182,9 @@ const CreateLedgerPanel = () => {
         }
     };
 
-    const handleProcess = async () => {
-        if (!canProcess) {
+    const handleProcess = async (overrideText = null) => {
+        const textToProcess = overrideText || normalizedEntry;
+        if (textToProcess.length < 3 || isProcessing) {
             setError('Type at least 3 characters to continue.');
             return;
         }
@@ -194,7 +198,7 @@ const CreateLedgerPanel = () => {
             const result = await axios.post(
                 apiUrl('process-entry'),
                 {
-                    entry: normalizedEntry,
+                    entry: textToProcess,
                     source,
                     preferredLanguage: inputMode,
                 },
@@ -207,11 +211,18 @@ const CreateLedgerPanel = () => {
 
             const analysis = result.data.analysis;
             const dbId = result.data.entry?._id;
-            const row = createRow(analysis, normalizedEntry, source, dbId);
+            const row = createRow(analysis, textToProcess, source, dbId);
             setRows((currentRows) => [...currentRows, row]);
             setFollowUpQuestions(analysis.followUpQuestions || []);
-            setEntry('');
-            setSource('text');
+            
+            if (analysis.followUpQuestions?.length > 0) {
+                setPendingEntryText(textToProcess);
+            } else {
+                setEntry('');
+                setSource('text');
+                setPendingEntryText('');
+            }
+            
             setIsSaved(false);
 
             gsap.from('[data-ledger-draft]', {
@@ -225,6 +236,19 @@ const CreateLedgerPanel = () => {
         } finally {
             setIsProcessing(false);
         }
+    };
+
+    const resolveFollowUp = async (answer) => {
+        if (!answer.trim()) return;
+        
+        // Remove the temporary "needsFollowUp" row
+        setRows(current => current.slice(0, -1));
+        
+        const combinedText = pendingEntryText + "\nUser Clarification: " + answer.trim();
+        setEntry(combinedText);
+        setFollowUpAnswer('');
+        
+        await handleProcess(combinedText);
     };
 
     const animateTap = (target) => {
@@ -385,82 +409,84 @@ const CreateLedgerPanel = () => {
                 </div>
 
                 <div className="mt-6 flex flex-col items-center justify-center">
-                    <div className="w-full max-w-3xl rounded-4xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
-                        <div className="flex flex-wrap items-center gap-3">
-                            <button
-                                ref={voiceButtonRef}
-                                type="button"
-                                disabled={isProcessing && !isListening}
-                                onClick={(event) => {
-                                    handleVoiceRecord();
-                                    animateTap(event.currentTarget);
-                                }}
-                                className={`inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full px-4 text-base font-semibold shadow-[0_18px_32px_-22px_rgba(99,102,241,0.9)] transition cursor-pointer disabled:opacity-50 ${
-                                    isListening 
-                                    ? 'bg-rose-500 text-white hover:bg-rose-600' 
-                                    : 'bg-indigo-500 text-white hover:bg-indigo-600'
-                                }`}
-                            >
-                                <Mic className="h-5 w-5" />
-                                <span>{isListening ? 'Stop recording' : 'Record voice'}</span>
-                            </button>
+                    {followUpQuestions.length === 0 && (
+                        <div className="w-full max-w-3xl rounded-4xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+                            <div className="flex flex-wrap items-center gap-3">
+                                <button
+                                    ref={voiceButtonRef}
+                                    type="button"
+                                    disabled={isProcessing && !isListening}
+                                    onClick={(event) => {
+                                        handleVoiceRecord();
+                                        animateTap(event.currentTarget);
+                                    }}
+                                    className={`inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full px-4 text-base font-semibold shadow-[0_18px_32px_-22px_rgba(99,102,241,0.9)] transition cursor-pointer disabled:opacity-50 ${
+                                        isListening 
+                                        ? 'bg-rose-500 text-white hover:bg-rose-600' 
+                                        : 'bg-indigo-500 text-white hover:bg-indigo-600'
+                                    }`}
+                                >
+                                    <Mic className="h-5 w-5" />
+                                    <span>{isListening ? 'Stop recording' : 'Record voice'}</span>
+                                </button>
 
-                            <input 
-                                type="file"
-                                ref={fileInputRef}
-                                onChange={handleReceiptUpload}
-                                className="hidden"
-                                accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx"
-                            />
+                                <input 
+                                    type="file"
+                                    ref={fileInputRef}
+                                    onChange={handleReceiptUpload}
+                                    className="hidden"
+                                    accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx"
+                                />
+                                <button
+                                    type="button"
+                                    disabled={isProcessing}
+                                    onClick={(event) => {
+                                        if (fileInputRef.current) fileInputRef.current.click();
+                                        animateTap(event.currentTarget);
+                                    }}
+                                    className="inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-teal-300 bg-teal-50 px-4 text-base font-semibold text-teal-700 transition disabled:opacity-50"
+                                >
+                                    <Camera className="h-5 w-5" />
+                                    <span>Add receipt note</span>
+                                </button>
+                            </div>
+
+                            <label className="mt-4 block">
+                                <span className="mb-2 block text-lg font-semibold text-slate-900">Transaction note</span>
+                                <textarea
+                                    ref={textareaRef}
+                                    value={entry}
+                                    onChange={(event) => {
+                                        setEntry(event.target.value);
+                                        setError('');
+                                    }}
+                                    rows={7}
+                                    placeholder="Example: Sold 2 bags of rice for 45,000 naira to Iya Kemi."
+                                    className="min-h-64 w-full resize-none rounded-[1.75rem] border border-slate-200 bg-white p-5 text-lg text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+                                />
+                            </label>
+
+                            <div className="mt-3 flex flex-col gap-2 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+                                <p>Keep it short and specific. You can mention sales, expenses, quantity, and amount.</p>
+                                <p className="font-semibold text-slate-700">{canProcess ? 'Ready to process' : 'Type at least 3 characters to continue.'}</p>
+                            </div>
+
+                            {error ? <p className="mt-3 text-base font-semibold text-rose-600">{error}</p> : null}
+
                             <button
                                 type="button"
-                                disabled={isProcessing}
                                 onClick={(event) => {
-                                    if (fileInputRef.current) fileInputRef.current.click();
                                     animateTap(event.currentTarget);
+                                    handleProcess();
                                 }}
-                                className="inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-teal-300 bg-teal-50 px-4 text-base font-semibold text-teal-700 transition disabled:opacity-50"
+                                disabled={!canProcess}
+                                className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-3xl bg-slate-900 px-5 text-lg font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-60"
                             >
-                                <Camera className="h-5 w-5" />
-                                <span>Add receipt note</span>
+                                <SendHorizontal className="h-5 w-5" />
+                                <span>{isProcessing ? 'Processing entry...' : 'Process entry'}</span>
                             </button>
                         </div>
-
-                        <label className="mt-4 block">
-                            <span className="mb-2 block text-lg font-semibold text-slate-900">Transaction note</span>
-                            <textarea
-                                ref={textareaRef}
-                                value={entry}
-                                onChange={(event) => {
-                                    setEntry(event.target.value);
-                                    setError('');
-                                }}
-                                rows={7}
-                                placeholder="Example: Sold 2 bags of rice for 45,000 naira to Iya Kemi."
-                                className="min-h-64 w-full resize-none rounded-[1.75rem] border border-slate-200 bg-white p-5 text-lg text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
-                            />
-                        </label>
-
-                        <div className="mt-3 flex flex-col gap-2 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-                            <p>Keep it short and specific. You can mention sales, expenses, quantity, and amount.</p>
-                            <p className="font-semibold text-slate-700">{canProcess ? 'Ready to process' : 'Type at least 3 characters to continue.'}</p>
-                        </div>
-
-                        {error ? <p className="mt-3 text-base font-semibold text-rose-600">{error}</p> : null}
-
-                        <button
-                            type="button"
-                            onClick={(event) => {
-                                animateTap(event.currentTarget);
-                                handleProcess();
-                            }}
-                            disabled={!canProcess}
-                            className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-3xl bg-slate-900 px-5 text-lg font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                            <SendHorizontal className="h-5 w-5" />
-                            <span>{isProcessing ? 'Processing entry...' : 'Process entry'}</span>
-                        </button>
-                    </div>
+                    )}
                 </div>
             </div>
 
@@ -472,6 +498,13 @@ const CreateLedgerPanel = () => {
                             <h3 className="text-xl sm:text-2xl font-black text-slate-900">Editable ledger table</h3>
                         </div>
                         <div className="flex flex-wrap gap-3">
+                            <button 
+                                type="button" 
+                                onClick={() => setMobileViewStyle(prev => prev === 'horizontal' ? 'vertical' : 'horizontal')}
+                                className="md:hidden inline-flex min-h-12 items-center justify-center rounded-3xl border border-slate-200 bg-slate-50 px-4 text-base font-semibold text-slate-700 transition active:scale-95"
+                            >
+                                {mobileViewStyle === 'horizontal' ? 'Card View' : 'Table View'}
+                            </button>
                             <button type="button" onClick={addBlankRow} className="inline-flex min-h-12 items-center justify-center rounded-3xl border border-slate-200 bg-slate-50 px-4 text-base font-semibold text-slate-700 transition active:scale-95">Add row</button>
                             <button 
                                 type="button" 
@@ -492,20 +525,40 @@ const CreateLedgerPanel = () => {
                     </div>
 
                     {followUpQuestions.length > 0 ? (
-                        <div className="mt-4 rounded-[1.75rem] border border-amber-200 bg-amber-50 p-4 text-slate-900">
+                        <div className="mt-4 rounded-[1.75rem] border border-amber-200 bg-amber-50 p-5 text-slate-900">
                             <p className="text-lg font-semibold text-amber-900">Follow-up needed</p>
                             <ul className="mt-2 space-y-2 text-base text-amber-900">
                                 {followUpQuestions.map((question) => (
                                     <li key={question}>• {question}</li>
                                 ))}
                             </ul>
+                            
+                            <div className="mt-5 space-y-4">
+                                <div className="flex flex-wrap gap-2">
+                                    <button onClick={() => resolveFollowUp("It was a sale.")} className="rounded-full bg-amber-200 border border-amber-300 px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-300 transition">It's a Sale</button>
+                                    <button onClick={() => resolveFollowUp("It was an expense.")} className="rounded-full bg-amber-200 border border-amber-300 px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-300 transition">It's an Expense</button>
+                                </div>
+                                <div className="flex flex-col sm:flex-row gap-2">
+                                    <input 
+                                        type="text"
+                                        value={followUpAnswer}
+                                        onChange={(e) => setFollowUpAnswer(e.target.value)}
+                                        placeholder="Type your answer here..."
+                                        className="flex-1 rounded-xl border border-amber-300 bg-white px-4 py-3 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+                                        onKeyDown={(e) => e.key === 'Enter' && resolveFollowUp(followUpAnswer)}
+                                    />
+                                    <button disabled={isProcessing} onClick={() => resolveFollowUp(followUpAnswer)} className="rounded-xl bg-amber-600 px-5 py-3 font-semibold text-white hover:bg-amber-700 transition disabled:opacity-60">
+                                        {isProcessing ? 'Processing...' : 'Submit'}
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     ) : null}
 
                     {rows.length > 0 ? (
                         <>
-                            {/* Desktop/Tablet Table View */}
-                            <div className="hidden md:block mt-5 w-full overflow-x-auto rounded-[1.75rem] border border-slate-200 bg-slate-50 shadow-inner">
+                            {/* Desktop/Tablet/Horizontal Mobile Table View */}
+                            <div className={`${mobileViewStyle === 'horizontal' ? 'block' : 'hidden md:block'} mt-5 w-full overflow-x-auto rounded-[1.75rem] border border-slate-200 bg-slate-50 shadow-inner`}>
                                 <table className="min-w-max w-full border-collapse text-left">
                                     <thead className="bg-white text-xs uppercase tracking-[0.16em] text-slate-500 font-bold border-b border-slate-200">
                                         <tr>
@@ -623,7 +676,7 @@ const CreateLedgerPanel = () => {
                             </div>
 
                             {/* Mobile Vertical Card View */}
-                            <div className="block md:hidden mt-5 space-y-4">
+                            <div className={`${mobileViewStyle === 'vertical' ? 'block md:hidden' : 'hidden'} mt-5 space-y-4`}>
                                 {rows.map((row, index) => (
                                     <div key={row.id} className="rounded-3xl border border-slate-200 bg-slate-50 p-4 space-y-4 shadow-sm text-left">
                                         {/* Card Header */}

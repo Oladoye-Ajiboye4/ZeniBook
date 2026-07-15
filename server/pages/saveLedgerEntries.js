@@ -86,20 +86,23 @@ const saveLedgerEntries = async (req, res) => {
                     }
 
                     // Update the doc
-                    entryDoc.draft = {
-                        ...entryDoc.draft,
-                        type: row.type,
-                        itemName: row.itemName,
-                        quantity: row.quantity,
-                        unit: row.unit,
-                        unitPrice: row.unitPrice,
-                        totalAmount: row.totalAmount,
-                        counterpartyName: row.counterpartyName,
-                        entryDate: row.entryDate,
-                        confidenceNote: row.confidenceNote,
-                    };
-                    entryDoc.status = 'ready'; // Since it's user-confirmed
-                    await entryDoc.save();
+                    await LedgerEntry.updateOne(
+                        { _id: row._id, userEmail: decoded.email },
+                        {
+                            $set: {
+                                "draft.type": row.type,
+                                "draft.itemName": row.itemName,
+                                "draft.quantity": row.quantity,
+                                "draft.unit": row.unit,
+                                "draft.unitPrice": row.unitPrice,
+                                "draft.totalAmount": row.totalAmount,
+                                "draft.counterpartyName": row.counterpartyName,
+                                "draft.entryDate": row.entryDate,
+                                "draft.confidenceNote": row.confidenceNote,
+                                status: 'ready'
+                            }
+                        }
+                    );
                     
                     savedEntries.push({ clientSideId: row.id, _id: entryDoc._id });
                 }

@@ -9,6 +9,7 @@ import LedgerHistory from '../../components/dashboard/LedgerHistory';
 import LedgerSummary from '../../components/dashboard/LedgerSummary';
 import DashboardBottomNav from '../../components/dashboard/DashboardBottomNav';
 import { apiUrl } from '../../utils/api';
+import { getTranslation } from '../../utils/translations';
 
 const Dashboard = () => {
   const dashboardUrl = apiUrl('getDashboard');
@@ -22,6 +23,14 @@ const Dashboard = () => {
   })
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('home')
+  const [appLanguage, setAppLanguage] = useState('en')
+  
+  const [dashboardData, setDashboardData] = useState({
+    stats: { balance: 0, sales: 0, expenses: 0, weeklyTarget: 0, mood: '', moodNote: '' },
+    summaryData: { targetPercent: 0, takeaways: [], note: '' },
+    entries: []
+  });
+
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -50,6 +59,15 @@ const Dashboard = () => {
       .then((result) => {
         if (result.status === 200) {
           setUser((current) => ({ ...current, ...result.data.user }));
+          
+          if (result.data.stats) {
+              setDashboardData({
+                  stats: result.data.stats,
+                  summaryData: result.data.summaryData,
+                  entries: result.data.entries
+              });
+          }
+          
           setLoading(false);
           toast.success(`Welcome ${result.data.user?.username || 'User'}!`, {
             position: "top-center",
@@ -132,24 +150,6 @@ const Dashboard = () => {
   }
 
   const fallbackUser = user || {};
-  const stats = {
-    balance: 246800,
-    sales: 381500,
-    expenses: 134700,
-    weeklyTarget: 76,
-    mood: 'Market is moving well',
-    moodNote: 'This week balance looks healthy and sales are holding steady.',
-  };
-
-  const summaryData = {
-    targetPercent: 68,
-    takeaways: [
-      'Sales for this week are steady and customers are still coming back for repeat purchases.',
-      'Expense patterns remain under control, especially transport and packaging.',
-      'If you keep this pace, the monthly target should be easier to reach.',
-    ],
-    note: 'Keep the ledger clear and the decisions easier.',
-  };
 
   const screen = () => {
     if (activeTab === 'create') {
@@ -157,19 +157,19 @@ const Dashboard = () => {
     }
 
     if (activeTab === 'history') {
-      return <LedgerHistory />;
+      return <LedgerHistory entries={dashboardData.entries} appLanguage={appLanguage} />;
     }
 
     if (activeTab === 'summary') {
-      return <LedgerSummary data={summaryData} />;
+      return <LedgerSummary data={dashboardData.summaryData} appLanguage={appLanguage} />;
     }
 
-    return <DashboardHome stats={stats} />;
+    return <DashboardHome stats={dashboardData.stats} appLanguage={appLanguage} />;
   };
 
   return (
     <>
-      <DashboardLayout userName={fallbackUser.username || fallbackUser.name} userEmail={fallbackUser.email} onLogout={handleLogout}>
+      <DashboardLayout userName={fallbackUser.username || fallbackUser.name} userEmail={fallbackUser.email} onLogout={handleLogout} appLanguage={appLanguage} setAppLanguage={setAppLanguage}>
         <div className="">{screen()}</div>
       </DashboardLayout>
       <DashboardBottomNav activeTab={activeTab} onChange={setActiveTab} />
