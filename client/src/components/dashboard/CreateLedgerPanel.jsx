@@ -17,10 +17,15 @@ import {
 const CreateLedgerPanel = () => {
     const textareaRef = useRef(null);
     const voiceButtonRef = useRef(null);
+    const fileInputRef = useRef(null);
+    const mediaRecorderRef = useRef(null);
+    const audioChunksRef = useRef([]);
     const [inputMode, setInputMode] = useState('Auto-detect');
     const [entry, setEntry] = useState('');
     const [isListening, setIsListening] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+    const [isSaved, setIsSaved] = useState(false);
     const [rows, setRows] = useState([]);
     const [followUpQuestions, setFollowUpQuestions] = useState([]);
     const [source, setSource] = useState('text');
@@ -42,8 +47,10 @@ const CreateLedgerPanel = () => {
         return () => pulse.kill();
     }, []);
 
-    const createRow = (analysis, rawEntry, rowSource) => ({
-        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    const createRow = (analysis, rawEntry, rowSource, dbId = null) => ({
+        id: dbId || `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        _id: dbId, // Backend database ID
+        originalDraft: analysis.draft ? { ...analysis.draft } : null, // AI's original prediction
         rawEntry,
         source: rowSource,
         detectedLanguage: analysis.detectedLanguage || 'unknown',
@@ -80,6 +87,98 @@ const CreateLedgerPanel = () => {
         });
     };
 
+    const handleVoiceRecord = async () => {
+        if (isListening) {
+            // Stop recording
+            if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+                mediaRecorderRef.current.stop();
+            }
+            setIsListening(false);
+            return;
+        }
+
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const mediaRecorder = new MediaRecorder(stream);
+            mediaRecorderRef.current = mediaRecorder;
+            audioChunksRef.current = [];
+            setSource('voice');
+
+            mediaRecorder.ondataavailable = (event) => {
+                if (event.data.size > 0) {
+                    audioChunksRef.current.push(event.data);
+                }
+            };
+
+            mediaRecorder.onstop = async () => {
+                const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+                stream.getTracks().forEach(track => track.stop()); // Stop the mic
+
+                const formData = new FormData();
+                formData.append('audio', audioBlob, 'recording.webm');
+
+                setIsProcessing(true);
+                setError('');
+                try {
+                    const token = localStorage.getItem('token');
+                    const response = await axios.post(apiUrl('transcribe-audio'), formData, {
+                        headers: {
+                            'Content-Type': 'multipart/form-data',
+                            Authorization: `Bearer ${token}`
+                        }
+                    });
+                    
+                    const newText = response.data.transcript;
+                    setEntry(current => (current + ' ' + newText).trim());
+                } catch (err) {
+                    console.error('Audio transcription error:', err);
+                    setError('Failed to transcribe audio. Please try again.');
+                } finally {
+                    setIsProcessing(false);
+                }
+            };
+
+            mediaRecorder.start();
+            setIsListening(true);
+            setError('');
+        } catch (err) {
+            console.error('Mic access error:', err);
+            setError('Could not access microphone. Please check permissions.');
+            setIsListening(false);
+        }
+    };
+
+    const handleReceiptUpload = async (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        setSource('photo');
+        setIsProcessing(true);
+        setError('');
+
+        const formData = new FormData();
+        formData.append('receipt', file);
+
+        try {
+            const token = localStorage.getItem('token');
+            const response = await axios.post(apiUrl('parse-receipt'), formData, {
+                headers: {
+                    'Content-Type': 'multipart/form-data',
+                    Authorization: `Bearer ${token}`
+                }
+            });
+            
+            const newText = response.data.text;
+            setEntry(current => (current + '\n\n--- Receipt Text ---\n' + newText).trim());
+        } catch (err) {
+            console.error('Receipt parsing error:', err);
+            setError(err?.response?.data?.message || 'Failed to parse receipt file.');
+        } finally {
+            setIsProcessing(false);
+            if (fileInputRef.current) fileInputRef.current.value = ''; // Reset input
+        }
+    };
+
     const handleProcess = async () => {
         if (!canProcess) {
             setError('Type at least 3 characters to continue.');
@@ -107,11 +206,13 @@ const CreateLedgerPanel = () => {
             );
 
             const analysis = result.data.analysis;
-            const row = createRow(analysis, normalizedEntry, source);
+            const dbId = result.data.entry?._id;
+            const row = createRow(analysis, normalizedEntry, source, dbId);
             setRows((currentRows) => [...currentRows, row]);
             setFollowUpQuestions(analysis.followUpQuestions || []);
             setEntry('');
             setSource('text');
+            setIsSaved(false);
 
             gsap.from('[data-ledger-draft]', {
                 y: 18,
@@ -135,6 +236,7 @@ const CreateLedgerPanel = () => {
     };
 
     const updateRow = (rowId, field, value) => {
+        setIsSaved(false); // Make sure to hide download buttons when user edits again
         setRows((currentRows) => currentRows.map((row) => {
             if (row.id !== rowId) {
                 return row;
@@ -149,6 +251,8 @@ const CreateLedgerPanel = () => {
             ...currentRows,
             {
                 id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+                _id: null,
+                originalDraft: null,
                 rawEntry: '',
                 source: 'text',
                 detectedLanguage: 'unknown',
@@ -172,6 +276,46 @@ const CreateLedgerPanel = () => {
 
     const deleteRow = (rowId) => {
         setRows((currentRows) => currentRows.filter((row) => row.id !== rowId));
+    };
+
+    const confirmAndSave = async () => {
+        if (!rows.length) {
+            setError('Add at least one row before saving.');
+            return;
+        }
+
+        setIsSaving(true);
+        setError('');
+
+        try {
+            const token = localStorage.getItem('token');
+            const response = await axios.post(
+                apiUrl('save-entries'),
+                { rows },
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                },
+            );
+
+            // Update local rows with any _ids returned from the backend (for manually added rows)
+            if (response.data.savedEntries) {
+                setRows((currentRows) => currentRows.map((row) => {
+                    const savedEntry = response.data.savedEntries.find(e => e.clientSideId === row.id);
+                    if (savedEntry) {
+                        return { ...row, _id: savedEntry._id };
+                    }
+                    return row;
+                }));
+            }
+            
+            setIsSaved(true);
+        } catch (saveError) {
+            setError(saveError?.response?.data?.message || 'Unable to save entries right now.');
+        } finally {
+            setIsSaving(false);
+        }
     };
 
     const downloadLedger = async (format) => {
@@ -213,14 +357,14 @@ const CreateLedgerPanel = () => {
 
     return (
         <section className="mx-auto grid max-w-5xl gap-5">
-            <div className="rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6" data-animate-card>
-                <div className="flex items-start justify-between gap-4">
+            <div className="rounded-3xl sm:rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6" data-animate-card>
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div>
                         <p className="text-lg font-semibold uppercase tracking-[0.18em] text-slate-500">The AI entry sandbox</p>
-                        <h2 className="mt-2 text-4xl font-black tracking-tight text-slate-900">Write, speak, or attach a receipt.</h2>
+                        <h2 className="mt-2 text-3xl sm:text-4xl font-black tracking-tight text-slate-900">Write, speak, or attach a receipt.</h2>
                         <p className="mt-3 text-lg leading-relaxed text-slate-600">The ledger parses one clean note at a time and reveals the verification table only after the input is valid.</p>
                     </div>
-                    <div className="flex flex-col items-end gap-3">
+                    <div className="flex flex-col items-start sm:items-end gap-3">
                         <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-50 text-teal-500">
                             <Sparkles className="h-7 w-7" />
                         </span>
@@ -246,24 +390,36 @@ const CreateLedgerPanel = () => {
                             <button
                                 ref={voiceButtonRef}
                                 type="button"
+                                disabled={isProcessing && !isListening}
                                 onClick={(event) => {
-                                    setIsListening((current) => !current);
-                                    insertPrompt('Voice note: ', 'voice');
+                                    handleVoiceRecord();
                                     animateTap(event.currentTarget);
                                 }}
-                                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-indigo-500 px-4 text-base font-semibold text-white shadow-[0_18px_32px_-22px_rgba(99,102,241,0.9)] transition"
+                                className={`inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full px-4 text-base font-semibold shadow-[0_18px_32px_-22px_rgba(99,102,241,0.9)] transition cursor-pointer disabled:opacity-50 ${
+                                    isListening 
+                                    ? 'bg-rose-500 text-white hover:bg-rose-600' 
+                                    : 'bg-indigo-500 text-white hover:bg-indigo-600'
+                                }`}
                             >
                                 <Mic className="h-5 w-5" />
-                                <span>{isListening ? 'Listening...' : 'Record voice'}</span>
+                                <span>{isListening ? 'Stop recording' : 'Record voice'}</span>
                             </button>
 
+                            <input 
+                                type="file"
+                                ref={fileInputRef}
+                                onChange={handleReceiptUpload}
+                                className="hidden"
+                                accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx"
+                            />
                             <button
                                 type="button"
+                                disabled={isProcessing}
                                 onClick={(event) => {
-                                    insertPrompt('Receipt note: ', 'photo');
+                                    if (fileInputRef.current) fileInputRef.current.click();
                                     animateTap(event.currentTarget);
                                 }}
-                                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-teal-300 bg-teal-50 px-4 text-base font-semibold text-teal-700 transition"
+                                className="inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-teal-300 bg-teal-50 px-4 text-base font-semibold text-teal-700 transition disabled:opacity-50"
                             >
                                 <Camera className="h-5 w-5" />
                                 <span>Add receipt note</span>
@@ -309,16 +465,29 @@ const CreateLedgerPanel = () => {
             </div>
 
             {(followUpQuestions.length > 0 || rows.length > 0) && (
-                <div className="rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6" data-animate-card>
+                <div className="rounded-3xl sm:rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6" data-animate-card>
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <p className="text-lg font-semibold text-slate-500">AI verification</p>
-                            <h3 className="text-2xl font-black text-slate-900">Editable ledger table</h3>
+                            <h3 className="text-xl sm:text-2xl font-black text-slate-900">Editable ledger table</h3>
                         </div>
                         <div className="flex flex-wrap gap-3">
                             <button type="button" onClick={addBlankRow} className="inline-flex min-h-12 items-center justify-center rounded-3xl border border-slate-200 bg-slate-50 px-4 text-base font-semibold text-slate-700 transition active:scale-95">Add row</button>
-                            <button type="button" onClick={() => downloadLedger('xlsx')} className="inline-flex min-h-12 items-center justify-center rounded-3xl border border-indigo-200 bg-indigo-50 px-4 text-base font-semibold text-indigo-700 transition active:scale-95">Download Excel</button>
-                            <button type="button" onClick={() => downloadLedger('pdf')} className="inline-flex min-h-12 items-center justify-center rounded-3xl border border-teal-200 bg-teal-50 px-4 text-base font-semibold text-teal-700 transition active:scale-95">Download PDF</button>
+                            <button 
+                                type="button" 
+                                onClick={confirmAndSave} 
+                                disabled={isSaving}
+                                className="inline-flex min-h-12 items-center justify-center rounded-3xl bg-indigo-600 px-5 text-base font-semibold text-white shadow-md transition active:scale-95 disabled:opacity-70"
+                            >
+                                {isSaving ? 'Saving...' : 'Confirm & Save'}
+                            </button>
+                            
+                            {isSaved && (
+                                <>
+                                    <button type="button" onClick={() => downloadLedger('xlsx')} className="inline-flex min-h-12 items-center justify-center rounded-3xl border border-teal-200 bg-teal-50 px-4 text-base font-semibold text-teal-700 transition active:scale-95">Download Excel</button>
+                                    <button type="button" onClick={() => downloadLedger('pdf')} className="inline-flex min-h-12 items-center justify-center rounded-3xl border border-slate-200 bg-white px-4 text-base font-semibold text-slate-700 transition active:scale-95">Download PDF</button>
+                                </>
+                            )}
                         </div>
                     </div>
 
@@ -334,59 +503,255 @@ const CreateLedgerPanel = () => {
                     ) : null}
 
                     {rows.length > 0 ? (
-                        <div className="mt-5 overflow-x-auto rounded-[1.75rem] border border-slate-200 bg-slate-50">
-                            <table className="min-w-275 w-full border-collapse text-left">
-                                <thead className="bg-white text-sm uppercase tracking-[0.16em] text-slate-500">
-                                    <tr>
-                                        <th className="px-4 py-3">Type</th>
-                                        <th className="px-4 py-3">Item</th>
-                                        <th className="px-4 py-3">Qty</th>
-                                        <th className="px-4 py-3">Unit</th>
-                                        <th className="px-4 py-3">Unit price</th>
-                                        <th className="px-4 py-3">Total</th>
-                                        <th className="px-4 py-3">Counterparty</th>
-                                        <th className="px-4 py-3">Date</th>
-                                        <th className="px-4 py-3">Language</th>
-                                        <th className="px-4 py-3">Confidence</th>
-                                        <th className="px-4 py-3">Notes</th>
-                                        <th className="px-4 py-3">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {rows.map((row) => (
-                                        <tr key={row.id} className="border-t border-slate-200 bg-white align-top">
-                                            <td className="px-4 py-3">
-                                                <select value={row.type || 'expense'} onChange={(event) => updateRow(row.id, 'type', event.target.value)} className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 outline-none">
-                                                    <option value="sale">Sale</option>
-                                                    <option value="expense">Expense</option>
+                        <>
+                            {/* Desktop/Tablet Table View */}
+                            <div className="hidden md:block mt-5 w-full overflow-x-auto rounded-[1.75rem] border border-slate-200 bg-slate-50 shadow-inner">
+                                <table className="min-w-max w-full border-collapse text-left">
+                                    <thead className="bg-white text-xs uppercase tracking-[0.16em] text-slate-500 font-bold border-b border-slate-200">
+                                        <tr>
+                                            <th className="px-4 py-3">Type</th>
+                                            <th className="px-4 py-3">Item / Oun tà/rà</th>
+                                            <th className="px-4 py-3">Qty / Iye</th>
+                                            <th className="px-4 py-3">Unit</th>
+                                            <th className="px-4 py-3">Unit price</th>
+                                            <th className="px-4 py-3">Total / Àpapọ̀</th>
+                                            <th className="px-4 py-3">Counterparty</th>
+                                            <th className="px-4 py-3">Date</th>
+                                            <th className="px-4 py-3">Language</th>
+                                            <th className="px-4 py-3">Confidence</th>
+                                            <th className="px-4 py-3">Notes</th>
+                                            <th className="px-4 py-3">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {rows.map((row) => (
+                                            <tr key={row.id} className="border-b border-slate-200 bg-white hover:bg-slate-50/50 align-top transition-colors">
+                                                <td className="px-4 py-3">
+                                                    <select 
+                                                        value={row.type || 'expense'} 
+                                                        onChange={(event) => updateRow(row.id, 'type', event.target.value)} 
+                                                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition cursor-pointer"
+                                                    >
+                                                        <option value="sale">Sale</option>
+                                                        <option value="expense">Expense</option>
+                                                    </select>
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <input 
+                                                        value={row.itemName} 
+                                                        onChange={(event) => updateRow(row.id, 'itemName', event.target.value)} 
+                                                        className="w-44 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition" 
+                                                    />
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <input 
+                                                        type="number" 
+                                                        value={row.quantity} 
+                                                        onChange={(event) => updateRow(row.id, 'quantity', event.target.value)} 
+                                                        className="w-24 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition" 
+                                                    />
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <input 
+                                                        value={row.unit} 
+                                                        onChange={(event) => updateRow(row.id, 'unit', event.target.value)} 
+                                                        className="w-24 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition" 
+                                                    />
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <input 
+                                                        type="number" 
+                                                        value={row.unitPrice} 
+                                                        onChange={(event) => updateRow(row.id, 'unitPrice', event.target.value)} 
+                                                        className="w-28 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition" 
+                                                    />
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <input 
+                                                        type="number" 
+                                                        value={row.totalAmount} 
+                                                        onChange={(event) => updateRow(row.id, 'totalAmount', event.target.value)} 
+                                                        className="w-28 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition" 
+                                                    />
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <input 
+                                                        value={row.counterpartyName} 
+                                                        onChange={(event) => updateRow(row.id, 'counterpartyName', event.target.value)} 
+                                                        className="w-40 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition" 
+                                                    />
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <input 
+                                                        type="date" 
+                                                        value={row.entryDate} 
+                                                        onChange={(event) => updateRow(row.id, 'entryDate', event.target.value)} 
+                                                        className="w-40 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition" 
+                                                    />
+                                                </td>
+                                                <td className="px-4 py-3 pt-4">
+                                                    <div className="text-sm font-bold text-slate-700 leading-none">{row.detectedLanguage}</div>
+                                                    <div className="text-xs text-slate-400 mt-1 leading-none">{row.source}</div>
+                                                </td>
+                                                <td className="px-4 py-3 pt-4">
+                                                    <div className="text-sm font-bold text-slate-900 leading-none">{row.confidence}%</div>
+                                                    <div className="mt-2 h-1.5 w-24 rounded-full bg-slate-100">
+                                                        <div className="h-full rounded-full bg-teal-400" style={{ width: `${Math.min(100, Number(row.confidence || 0))}%` }} />
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <textarea 
+                                                        value={row.confidenceNote} 
+                                                        onChange={(event) => updateRow(row.id, 'confidenceNote', event.target.value)} 
+                                                        rows={1} 
+                                                        className="w-56 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition resize-y" 
+                                                    />
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <button 
+                                                        type="button" 
+                                                        onClick={() => deleteRow(row.id)} 
+                                                        className="inline-flex min-h-9 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 px-3 text-sm font-bold text-rose-700 transition hover:bg-rose-100 active:scale-95 cursor-pointer"
+                                                    >
+                                                        Delete
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            {/* Mobile Vertical Card View */}
+                            <div className="block md:hidden mt-5 space-y-4">
+                                {rows.map((row, index) => (
+                                    <div key={row.id} className="rounded-3xl border border-slate-200 bg-slate-50 p-4 space-y-4 shadow-sm text-left">
+                                        {/* Card Header */}
+                                        <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-200">
+                                            <span className="text-sm font-black text-slate-400 uppercase tracking-wider">Entry #{index + 1}</span>
+                                            <div className="flex items-center gap-2">
+                                                <select
+                                                    value={row.type || 'expense'}
+                                                    onChange={(event) => updateRow(row.id, 'type', event.target.value)}
+                                                    className="rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-sm font-bold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none cursor-pointer"
+                                                >
+                                                    <option value="sale">Sale / Owó Wọlé</option>
+                                                    <option value="expense">Expense / Owó Jáde</option>
                                                 </select>
-                                            </td>
-                                            <td className="px-4 py-3"><input value={row.itemName} onChange={(event) => updateRow(row.id, 'itemName', event.target.value)} className="w-44 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none" /></td>
-                                            <td className="px-4 py-3"><input type="number" value={row.quantity} onChange={(event) => updateRow(row.id, 'quantity', event.target.value)} className="w-24 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none" /></td>
-                                            <td className="px-4 py-3"><input value={row.unit} onChange={(event) => updateRow(row.id, 'unit', event.target.value)} className="w-24 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none" /></td>
-                                            <td className="px-4 py-3"><input type="number" value={row.unitPrice} onChange={(event) => updateRow(row.id, 'unitPrice', event.target.value)} className="w-28 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none" /></td>
-                                            <td className="px-4 py-3"><input type="number" value={row.totalAmount} onChange={(event) => updateRow(row.id, 'totalAmount', event.target.value)} className="w-28 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none" /></td>
-                                            <td className="px-4 py-3"><input value={row.counterpartyName} onChange={(event) => updateRow(row.id, 'counterpartyName', event.target.value)} className="w-40 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none" /></td>
-                                            <td className="px-4 py-3"><input type="date" value={row.entryDate} onChange={(event) => updateRow(row.id, 'entryDate', event.target.value)} className="w-40 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none" /></td>
-                                            <td className="px-4 py-3">
-                                                <div className="text-sm font-semibold text-slate-700">{row.detectedLanguage}</div>
-                                                <div className="text-xs text-slate-500">{row.source}</div>
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <div className="text-sm font-semibold text-slate-900">{row.confidence}%</div>
-                                                <div className="mt-2 h-2 w-24 rounded-full bg-slate-100">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => deleteRow(row.id)}
+                                                    className="inline-flex min-h-10 items-center justify-center rounded-xl bg-rose-50 border border-rose-200 px-3 text-xs font-bold text-rose-700 active:scale-95 transition cursor-pointer"
+                                                >
+                                                    Delete
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        {/* Inputs Grid */}
+                                        <div className="grid grid-cols-2 gap-3 text-slate-900">
+                                            <div className="col-span-2 flex flex-col gap-1">
+                                                <label className="text-xs font-bold text-slate-500 uppercase">Item Name / Oun tà/rà</label>
+                                                <input
+                                                    value={row.itemName}
+                                                    onChange={(event) => updateRow(row.id, 'itemName', event.target.value)}
+                                                    placeholder="e.g. Rice, Pepper, Beans"
+                                                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-base font-medium focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition w-full"
+                                                />
+                                            </div>
+
+                                            <div className="flex flex-col gap-1">
+                                                <label className="text-xs font-bold text-slate-500 uppercase">Qty / Iye</label>
+                                                <input
+                                                    type="number"
+                                                    value={row.quantity}
+                                                    onChange={(event) => updateRow(row.id, 'quantity', event.target.value)}
+                                                    placeholder="e.g. 5, 10"
+                                                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-base font-medium focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition w-full"
+                                                />
+                                            </div>
+
+                                            <div className="flex flex-col gap-1">
+                                                <label className="text-xs font-bold text-slate-500 uppercase">Unit / Apo, Igo</label>
+                                                <input
+                                                    value={row.unit}
+                                                    onChange={(event) => updateRow(row.id, 'unit', event.target.value)}
+                                                    placeholder="e.g. Bag, Crate"
+                                                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-base font-medium focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition w-full"
+                                                />
+                                            </div>
+
+                                            <div className="flex flex-col gap-1">
+                                                <label className="text-xs font-bold text-slate-500 uppercase">Unit Price / ₦</label>
+                                                <input
+                                                    type="number"
+                                                    value={row.unitPrice}
+                                                    onChange={(event) => updateRow(row.id, 'unitPrice', event.target.value)}
+                                                    placeholder="₦"
+                                                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-base font-medium focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition w-full"
+                                                />
+                                            </div>
+
+                                            <div className="flex flex-col gap-1">
+                                                <label className="text-xs font-bold text-slate-500 uppercase">Total / Àpapọ̀</label>
+                                                <input
+                                                    type="number"
+                                                    value={row.totalAmount}
+                                                    onChange={(event) => updateRow(row.id, 'totalAmount', event.target.value)}
+                                                    placeholder="₦"
+                                                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-base font-medium focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition w-full"
+                                                />
+                                            </div>
+
+                                            <div className="col-span-2 flex flex-col gap-1">
+                                                <label className="text-xs font-bold text-slate-500 uppercase">Counterparty / Oníbàárà</label>
+                                                <input
+                                                    value={row.counterpartyName}
+                                                    onChange={(event) => updateRow(row.id, 'counterpartyName', event.target.value)}
+                                                    placeholder="e.g. Iya Kemi, Customer"
+                                                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-base font-medium focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition w-full"
+                                                />
+                                            </div>
+
+                                            <div className="col-span-2 flex flex-col gap-1">
+                                                <label className="text-xs font-bold text-slate-500 uppercase">Date / Ọjọ́</label>
+                                                <input
+                                                    type="date"
+                                                    value={row.entryDate}
+                                                    onChange={(event) => updateRow(row.id, 'entryDate', event.target.value)}
+                                                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-base font-medium focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition w-full"
+                                                />
+                                            </div>
+
+                                            <div className="col-span-2 flex flex-col gap-1">
+                                                <label className="text-xs font-bold text-slate-500 uppercase">Notes / Akọsílẹ̀</label>
+                                                <textarea
+                                                    value={row.confidenceNote}
+                                                    onChange={(event) => updateRow(row.id, 'confidenceNote', event.target.value)}
+                                                    placeholder="Any additional details..."
+                                                    rows={2}
+                                                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-base font-medium focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition w-full resize-none"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        {/* Status Area */}
+                                        <div className="flex items-center justify-between border-t border-slate-200 pt-3 text-xs text-slate-500">
+                                            <div>
+                                                <p className="font-bold text-slate-700">Language: {row.detectedLanguage}</p>
+                                                <p>Source: {row.source}</p>
+                                            </div>
+                                            <div className="text-right">
+                                                <p className="font-bold text-slate-700">AI Confidence: {row.confidence}%</p>
+                                                <div className="mt-1 h-1.5 w-24 rounded-full bg-slate-200 ml-auto">
                                                     <div className="h-full rounded-full bg-teal-400" style={{ width: `${Math.min(100, Number(row.confidence || 0))}%` }} />
                                                 </div>
-                                            </td>
-                                            <td className="px-4 py-3"><textarea value={row.confidenceNote} onChange={(event) => updateRow(row.id, 'confidenceNote', event.target.value)} rows={2} className="w-56 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none" /></td>
-                                            <td className="px-4 py-3">
-                                                <button type="button" onClick={() => deleteRow(row.id)} className="inline-flex min-h-12 items-center justify-center rounded-3xl border border-rose-200 bg-rose-50 px-4 text-sm font-semibold text-rose-700 transition active:scale-95">Delete</button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </>
                     ) : (
                         <div className="mt-4 rounded-[1.75rem] border border-dashed border-slate-300 bg-slate-50 p-6 text-lg text-slate-600">
                             Process a note to create the editable table.

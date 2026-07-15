@@ -201,7 +201,7 @@ const Signin = () => {
       <div className="space-y-6">
         <div className="space-y-3">
           <p className="text-lg font-semibold uppercase tracking-[0.22em] text-slate-500">Login / Wọlé</p>
-          <h1 className="text-4xl font-black tracking-tight text-slate-900">Kábọ̀ trader, let&apos;s continue.</h1>
+          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900">Kábọ̀ trader, let&apos;s continue.</h1>
           <p className="text-lg leading-relaxed text-slate-600">Use your phone or email. We keep the form calm, clear, and easy to tap.</p>
         </div>
 
@@ -217,7 +217,7 @@ const Signin = () => {
 
           <button
             type="submit"
-            className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-[1.5rem] bg-indigo-500 px-5 text-lg font-bold text-white shadow-[0_18px_36px_-24px_rgba(99,102,241,0.85)] transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-3xl bg-indigo-500 px-5 text-lg font-bold text-white shadow-[0_18px_36px_-24px_rgba(99,102,241,0.85)] transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
             disabled={!formik.isValid || formik.isSubmitting}
           >
             <span>{formik.isSubmitting ? 'Signing In...' : 'Sign In / Wọlé'}</span>
@@ -226,17 +226,17 @@ const Signin = () => {
         </form>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Link to="/signup" className="inline-flex min-h-14 items-center justify-center rounded-[1.5rem] border border-slate-200 bg-slate-50 px-5 text-lg font-semibold text-slate-900 transition active:scale-95">
+          <Link to="/signup" className="inline-flex min-h-14 items-center justify-center rounded-3xl border border-slate-200 bg-slate-50 px-5 text-lg font-semibold text-slate-900 transition active:scale-95">
             I&apos;m New Here
           </Link>
-          <Link to="/" className="inline-flex min-h-14 items-center justify-center rounded-[1.5rem] border border-teal-300 bg-teal-50 px-5 text-lg font-semibold text-slate-900 transition active:scale-95">
+          <Link to="/" className="inline-flex min-h-14 items-center justify-center rounded-3xl border border-teal-300 bg-teal-50 px-5 text-lg font-semibold text-slate-900 transition active:scale-95">
             Go Home
           </Link>
         </div>
 
         <div className="space-y-3 rounded-[1.75rem] border border-slate-200 bg-slate-50 p-5">
           <p className="text-lg font-semibold text-slate-500">Or continue with</p>
-          <button type="button" onClick={() => googleSignInBtn()} className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-[1.5rem] border border-slate-200 bg-white px-5 text-lg font-semibold text-slate-900 transition active:scale-95">
+          <button type="button" onClick={() => googleSignInBtn()} className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-3xl border border-slate-200 bg-white px-5 text-lg font-semibold text-slate-900 transition active:scale-95">
             <Mail className="h-5 w-5 text-indigo-500" />
             <span>Google sign in</span>
           </button>

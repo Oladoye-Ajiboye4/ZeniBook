@@ -4,29 +4,29 @@ const ringStyle = (percent, color) => ({
 
 const LedgerSummary = ({ data }) => (
     <section className="grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
-        <article className="rounded-[2rem] border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6" data-animate-card>
-            <p className="text-lg font-semibold uppercase tracking-[0.18em] text-slate-500">Monthly target</p>
+        <article className="rounded-3xl sm:rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6 text-left" data-animate-card>
+            <p className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider">Monthly target / Àfojúsùn Oṣù</p>
             <div className="mt-5 flex items-center justify-center">
-                <div className="flex h-56 w-56 items-center justify-center rounded-full p-4" style={ringStyle(data.targetPercent, '#2dd4bf')}>
-                    <div className="flex h-40 w-40 flex-col items-center justify-center rounded-full bg-white text-center shadow-inner">
-                        <p className="text-5xl font-black text-slate-900">{data.targetPercent}%</p>
-                        <p className="mt-2 text-lg text-slate-600">Target reached</p>
+                <div className="flex h-44 w-44 sm:h-56 sm:w-56 items-center justify-center rounded-full p-4 transition-all duration-300" style={ringStyle(data.targetPercent, '#2dd4bf')}>
+                    <div className="flex h-32 w-32 sm:h-40 sm:w-40 flex-col items-center justify-center rounded-full bg-white text-center shadow-inner">
+                        <p className="text-3xl sm:text-5xl font-black text-slate-900 leading-none">{data.targetPercent}%</p>
+                        <p className="mt-1.5 text-xs sm:text-sm font-bold text-slate-500 uppercase tracking-wider">Reached / A ti Rí</p>
                     </div>
                 </div>
             </div>
         </article>
 
-        <article className="rounded-[2rem] border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6" data-animate-card>
-            <p className="text-lg font-semibold uppercase tracking-[0.18em] text-slate-500">Weekly summary</p>
-            <h2 className="mt-2 text-4xl font-black tracking-tight text-slate-900">Plain-language overview</h2>
-            <div className="mt-5 space-y-4 text-lg leading-relaxed text-slate-700">
+        <article className="rounded-3xl sm:rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6 text-left" data-animate-card>
+            <p className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider">Weekly summary / Akojọpọ̀ Ọ̀sẹ̀</p>
+            <h2 className="mt-2 text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">Simple Overview / Akojọpọ̀ Rọrùn</h2>
+            <div className="mt-5 space-y-3 text-base sm:text-lg leading-relaxed text-slate-700">
                 {data.takeaways.map((item) => (
                     <p key={item}>• {item}</p>
                 ))}
             </div>
-            <div className="mt-6 rounded-[1.75rem] bg-teal-50 p-5 text-lg text-slate-700">
-                <p className="font-semibold text-slate-900">Summary note</p>
-                <p className="mt-2">{data.note}</p>
+            <div className="mt-6 rounded-2xl bg-teal-50 p-4 sm:p-5 text-sm sm:text-lg text-slate-700">
+                <p className="font-bold text-slate-900">Summary note / Àkosílẹ̀ Àpapọ̀</p>
+                <p className="mt-2 text-slate-600">{data.note}</p>
             </div>
         </article>
     </section>

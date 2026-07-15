@@ -123,6 +123,7 @@ const languageLabel = {
 
 const Homepage = () => {
   const heroRef = useRef(null);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [language, setLanguage] = useState(() => {
     const storedLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY);
     if (storedLanguage && LANGUAGES.includes(storedLanguage)) {
@@ -175,41 +176,72 @@ const Homepage = () => {
 
   return (
     <main ref={heroRef} className="min-h-screen overflow-x-hidden bg-[#f8fafc] text-slate-900">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/88 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-          <div className="inline-flex items-center gap-2 text-xl font-black text-indigo-600">
-            <WalletCards className="h-6 w-6" />
+          <div className="inline-flex items-center gap-2 text-xl font-black text-indigo-600 shrink-0">
+            <WalletCards className="h-6 w-6 shrink-0" />
             <span>ZeniBook</span>
           </div>
 
           <nav className="hidden items-center gap-6 lg:flex">
-            <button type="button" className="text-lg font-medium text-slate-600">{text.navFeatures}</button>
-            <button type="button" className="text-lg font-medium text-slate-600">{text.navHow}</button>
-            <button type="button" className="text-lg font-medium text-slate-600">{text.navPricing}</button>
+            <button type="button" className="text-lg font-medium text-slate-600 cursor-pointer hover:text-indigo-600 transition">{text.navFeatures}</button>
+            <button type="button" className="text-lg font-medium text-slate-600 cursor-pointer hover:text-indigo-600 transition">{text.navHow}</button>
+            <button type="button" className="text-lg font-medium text-slate-600 cursor-pointer hover:text-indigo-600 transition">{text.navPricing}</button>
           </nav>
 
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={rotateLanguage}
-              className="inline-flex min-h-14 items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 text-base font-semibold text-slate-700 transition active:scale-95"
+              className="inline-flex min-h-12 sm:min-h-14 items-center gap-1 sm:gap-2 rounded-xl sm:rounded-2xl border border-slate-200 bg-slate-50 px-3 sm:px-4 text-sm sm:text-base font-semibold text-slate-700 transition active:scale-95 cursor-pointer"
             >
-              <Languages className="h-5 w-5 text-indigo-500" />
-              <span>{text.navLang}: {languageLabel[language]}</span>
+              <Languages className="h-4 w-4 sm:h-5 sm:w-5 text-indigo-500 shrink-0" />
+              <span className="hidden sm:inline">{text.navLang}: {languageLabel[language]}</span>
+              <span className="sm:hidden">{language.toUpperCase()}</span>
             </button>
-            <Link to="/signin" onClick={tap} className="inline-flex min-h-14 items-center justify-center rounded-2xl bg-indigo-500 px-5 text-lg font-semibold text-white transition active:scale-95">
+            <Link to="/signin" onClick={tap} className="inline-flex min-h-12 sm:min-h-14 items-center justify-center rounded-xl sm:rounded-2xl bg-indigo-500 px-4 sm:px-5 text-sm sm:text-lg font-semibold text-white transition active:scale-95 shrink-0">
               {text.primaryCta}
             </Link>
-            <button type="button" className="inline-flex min-h-14 items-center justify-center rounded-2xl border border-slate-200 bg-white px-3 lg:hidden">
+            <button 
+              type="button" 
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              className="inline-flex min-h-12 sm:min-h-14 items-center justify-center rounded-xl sm:rounded-2xl border border-slate-200 bg-white px-3 lg:hidden active:scale-95 transition cursor-pointer"
+            >
               <Menu className="h-5 w-5 text-slate-700" />
             </button>
           </div>
         </div>
       </header>
 
+      {isMenuOpen && (
+        <div className="border-b border-slate-200 bg-white px-4 py-4 space-y-4 lg:hidden animate-fade-in shadow-md">
+          <nav className="flex flex-col gap-3">
+            <button type="button" className="text-left text-lg font-semibold text-slate-700 py-2 border-b border-slate-50 cursor-pointer">{text.navFeatures}</button>
+            <button type="button" className="text-left text-lg font-semibold text-slate-700 py-2 border-b border-slate-50 cursor-pointer">{text.navHow}</button>
+            <button type="button" className="text-left text-lg font-semibold text-slate-700 py-2 border-b border-slate-50 cursor-pointer">{text.navPricing}</button>
+          </nav>
+          <div className="flex flex-col gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => { rotateLanguage(); }}
+              className="inline-flex min-h-14 items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 text-lg font-semibold text-slate-700 transition active:scale-95 cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <Languages className="h-5 w-5 text-indigo-500" />
+                <span>{text.navLang}</span>
+              </span>
+              <span>{languageLabel[language]}</span>
+            </button>
+            <Link to="/signin" onClick={() => { setIsMenuOpen(false); }} className="inline-flex min-h-14 items-center justify-center rounded-2xl bg-indigo-500 px-5 text-lg font-semibold text-white transition active:scale-95">
+              {text.primaryCta}
+            </Link>
+          </div>
+        </div>
+      )}
+
       <section className="px-4 pb-14 pt-10 sm:px-6 lg:px-8">
         <div className="mx-auto grid w-full max-w-7xl gap-6 lg:grid-cols-[1.05fr_0.95fr]">
-          <section className="relative overflow-hidden rounded-[2rem] border border-slate-200 bg-[linear-gradient(150deg,#0f172a_0%,#1e293b_40%,#6366f1_100%)] p-6 text-white shadow-[0_28px_80px_-32px_rgba(15,23,42,0.55)] sm:p-8 lg:p-10">
+          <section className="relative overflow-hidden rounded-4xl border border-slate-200 bg-[linear-gradient(150deg,#0f172a_0%,#1e293b_40%,#6366f1_100%)] p-6 text-white shadow-[0_28px_80px_-32px_rgba(15,23,42,0.55)] sm:p-8 lg:p-10">
             <div className="absolute -left-10 top-10 h-48 w-48 rounded-full bg-white/10 blur-3xl" />
             <div className="absolute bottom-0 right-0 h-56 w-56 rounded-full bg-teal-400/20 blur-3xl" />
 
@@ -220,7 +252,7 @@ const Homepage = () => {
 
               <div data-hero-fade className="max-w-3xl space-y-4">
                 <p className="text-lg font-semibold uppercase tracking-[0.3em] text-white/70">{text.heroBadge}</p>
-                <h1 className="text-5xl font-black leading-[1.02] sm:text-6xl lg:text-7xl">{text.heroTitle}</h1>
+                <h1 className="text-4xl sm:text-5xl font-black leading-[1.02] lg:text-7xl">{text.heroTitle}</h1>
                 <p className="max-w-2xl text-2xl leading-relaxed text-white/85">{text.heroSubtitle}</p>
                 <p className="max-w-2xl text-lg leading-relaxed text-white/72">{text.heroDetails}</p>
               </div>
@@ -234,7 +266,7 @@ const Homepage = () => {
                   const Icon = item.icon;
 
                   return (
-                    <div key={item.title} className="rounded-[1.5rem] border border-white/10 bg-white/8 p-4 backdrop-blur-sm">
+                    <div key={item.title} className="rounded-3xl border border-white/10 bg-white/8 p-4 backdrop-blur-sm">
                       <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 text-teal-300">
                         <Icon className="h-5 w-5" />
                       </div>
@@ -247,10 +279,10 @@ const Homepage = () => {
             </div>
           </section>
 
-          <section className="space-y-5 rounded-[2rem] border border-slate-200 bg-white p-5 shadow-[0_24px_80px_-36px_rgba(15,23,42,0.35)] sm:p-6 lg:p-8">
+          <section className="space-y-5 rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_24px_80px_-36px_rgba(15,23,42,0.35)] sm:p-6 lg:p-8">
             <div className="space-y-3">
               <p className="text-lg font-semibold uppercase tracking-[0.22em] text-slate-500">Today</p>
-              <h2 className="text-4xl font-black tracking-tight text-slate-900">What do you want to do?</h2>
+              <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900">What do you want to do?</h2>
               <p className="text-lg leading-relaxed text-slate-600">Choose your next action. Every control is built with large tap areas for comfort.</p>
             </div>
 
@@ -302,7 +334,7 @@ const Homepage = () => {
       <section className="px-4 py-14 sm:px-6 lg:px-8">
         <div className="mx-auto w-full max-w-7xl">
           <div className="mb-8 text-center">
-            <h3 className="text-4xl font-black text-slate-900">{text.featureHeading}</h3>
+            <h3 className="text-3xl sm:text-4xl font-black text-slate-900">{text.featureHeading}</h3>
             <p className="mx-auto mt-3 max-w-3xl text-lg text-slate-600">{text.featureSubheading}</p>
           </div>
 
@@ -311,7 +343,7 @@ const Homepage = () => {
               const Icon = featureIcons[index];
 
               return (
-                <article key={feature.title} data-feature-card className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.25)]">
+                <article key={feature.title} data-feature-card className="rounded-4xl border border-slate-200 bg-white p-6 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.25)]">
                   <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
                     <Icon className="h-7 w-7" />
                   </span>
@@ -326,10 +358,10 @@ const Homepage = () => {
 
       <section className="border-y border-slate-200 bg-slate-50 px-4 py-14 sm:px-6 lg:px-8">
         <div className="mx-auto w-full max-w-7xl">
-          <h3 className="text-center text-4xl font-black text-slate-900">{text.workflowHeading}</h3>
+          <h3 className="text-center text-3xl sm:text-4xl font-black text-slate-900">{text.workflowHeading}</h3>
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {text.workflow.map((step, index) => (
-              <article key={step.title} className="rounded-[2rem] border border-slate-200 bg-white p-6 text-center">
+              <article key={step.title} className="rounded-4xl border border-slate-200 bg-white p-6 text-center">
                 <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-indigo-100 text-xl font-black text-indigo-600">
                   {index + 1}
                 </span>
@@ -342,8 +374,8 @@ const Homepage = () => {
       </section>
 
       <section className="px-4 py-14 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-4xl rounded-[2rem] border border-slate-200 bg-white p-8 text-center shadow-[0_24px_80px_-40px_rgba(15,23,42,0.3)]">
-          <h3 className="text-4xl font-black text-slate-900">{text.ctaHeading}</h3>
+        <div className="mx-auto max-w-4xl rounded-4xl border border-slate-200 bg-white p-8 text-center shadow-[0_24px_80px_-40px_rgba(15,23,42,0.3)]">
+          <h3 className="text-3xl sm:text-4xl font-black text-slate-900">{text.ctaHeading}</h3>
           <p className="mx-auto mt-3 max-w-2xl text-lg text-slate-600">{text.ctaCopy}</p>
           <Link to="/signup" onClick={tap} className="mx-auto mt-6 inline-flex min-h-14 items-center justify-center rounded-2xl bg-indigo-500 px-6 text-lg font-semibold text-white transition active:scale-95">
             {text.ctaAction}

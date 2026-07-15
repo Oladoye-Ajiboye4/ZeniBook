@@ -29,9 +29,9 @@ const AuthShell = ({ eyebrow, title, subtitle, bullets = [], children, footer })
     }, []);
 
     return (
-        <main ref={shellRef} className="min-h-screen overflow-hidden bg-[#f8fafc] px-4 py-4 sm:px-6 lg:px-8">
-            <div className="mx-auto grid min-h-[calc(100vh-2rem)] w-full max-w-7xl items-center gap-6 lg:grid-cols-[1.05fr_0.95fr]">
-                <aside className="relative hidden min-h-[44rem] flex-col justify-between overflow-hidden rounded-[2rem] border border-slate-200 bg-[linear-gradient(145deg,#0f172a_0%,#1e293b_52%,#6366f1_100%)] p-8 text-white shadow-[0_28px_80px_-30px_rgba(15,23,42,0.5)] lg:flex">
+        <main ref={shellRef} className="min-h-screen overflow-y-auto bg-[#f8fafc] px-4 py-6 sm:px-6 lg:px-8 flex items-center justify-center">
+            <div className="mx-auto grid min-h-[calc(100vh-3rem)] w-full max-w-7xl items-center gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+                <aside className="relative hidden min-h-176 flex-col justify-between overflow-hidden rounded-4xl border border-slate-200 bg-[linear-gradient(145deg,#0f172a_0%,#1e293b_52%,#6366f1_100%)] p-8 text-white shadow-[0_28px_80px_-30px_rgba(15,23,42,0.5)] lg:flex">
                     <div className="absolute -left-10 top-8 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
                     <div className="absolute bottom-4 right-4 h-44 w-44 rounded-full bg-teal-400/20 blur-3xl" />
                     <div className="relative space-y-6">
@@ -60,7 +60,7 @@ const AuthShell = ({ eyebrow, title, subtitle, bullets = [], children, footer })
                     </div>
                 </aside>
 
-                <section data-auth-panel className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white/96 p-4 shadow-[0_24px_80px_-36px_rgba(15,23,42,0.35)] sm:p-6 lg:p-8">
+                <section data-auth-panel className="overflow-hidden rounded-3xl sm:rounded-4xl border border-slate-200 bg-white/96 p-5 sm:p-6 lg:p-8 shadow-[0_24px_80px_-36px_rgba(15,23,42,0.35)]">
                     {children}
                     {footer ? <div className="mt-6">{footer}</div> : null}
                 </section>

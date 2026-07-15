@@ -37,17 +37,17 @@ const LedgerHistory = () => {
     }, [filter]);
 
     return (
-        <section ref={listRef} className="space-y-4 rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6">
+        <section ref={listRef} className="space-y-4 rounded-3xl sm:rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6 text-left">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <p className="text-lg font-semibold uppercase tracking-[0.18em] text-slate-500">Ledger records</p>
-                    <h2 className="mt-2 text-4xl font-black tracking-tight text-slate-900">Transaction history</h2>
+                    <p className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider">Ledger records / Akojọpọ̀</p>
+                    <h2 className="mt-2 text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">Transaction history</h2>
                 </div>
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-wrap gap-2">
                     {[
-                        { id: 'all', label: 'Show all' },
-                        { id: 'sales', label: 'Sales only' },
-                        { id: 'expenses', label: 'Expenses only' },
+                        { id: 'all', label: 'All / Gbogbo rẹ̀' },
+                        { id: 'sales', label: 'Sales / Owó Wọlé' },
+                        { id: 'expenses', label: 'Expenses / Owó Jáde' },
                     ].map((item) => {
                         const active = filter === item.id;
 
@@ -56,10 +56,10 @@ const LedgerHistory = () => {
                                 key={item.id}
                                 type="button"
                                 onClick={() => setFilter(item.id)}
-                                className={`inline-flex min-h-14 items-center justify-center gap-3 rounded-2xl border px-5 text-lg font-semibold transition active:scale-95 ${active ? 'border-indigo-500 bg-indigo-500 text-white' : 'border-slate-200 bg-slate-50 text-slate-700'
+                                className={`inline-flex min-h-11 sm:min-h-12 items-center justify-center gap-2 rounded-xl sm:rounded-2xl border px-3 sm:px-4 text-xs sm:text-sm font-bold transition active:scale-95 cursor-pointer ${active ? 'border-indigo-500 bg-indigo-500 text-white' : 'border-slate-200 bg-slate-50 text-slate-700'
                                     }`}
                             >
-                                <Filter className="h-5 w-5" />
+                                <Filter className="h-4 w-4" />
                                 {item.label}
                             </button>
                         );
@@ -72,25 +72,25 @@ const LedgerHistory = () => {
                     const isSale = entry.type === 'sale';
 
                     return (
-                        <article key={entry.id} data-history-item className="flex flex-col gap-4 rounded-[1.75rem] border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="flex items-start gap-4">
-                                <span className={`inline-flex h-14 w-14 items-center justify-center rounded-2xl ${isSale ? 'bg-teal-100 text-teal-600' : 'bg-rose-100 text-rose-600'}`}>
-                                    {isSale ? <ArrowUpRight className="h-6 w-6" /> : <ArrowDownRight className="h-6 w-6" />}
+                        <article key={entry.id} data-history-item className="flex flex-col gap-4 rounded-2xl sm:rounded-[1.75rem] border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex items-start gap-3 sm:gap-4">
+                                <span className={`inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-xl sm:rounded-2xl shrink-0 ${isSale ? 'bg-teal-100 text-teal-600' : 'bg-rose-100 text-rose-600'}`}>
+                                    {isSale ? <ArrowUpRight className="h-5 w-5 sm:h-6 sm:w-6" /> : <ArrowDownRight className="h-5 w-5 sm:h-6 sm:w-6" />}
                                 </span>
                                 <div>
-                                    <p className="text-2xl font-black text-slate-900">{entry.title}</p>
-                                    <p className="mt-1 text-lg text-slate-600">{entry.note}</p>
-                                    <p className="mt-1 text-base font-semibold text-slate-500">{entry.time}</p>
+                                    <h3 className="text-lg sm:text-2xl font-black text-slate-900 leading-snug">{entry.title}</h3>
+                                    <p className="mt-0.5 text-sm sm:text-lg text-slate-600 leading-relaxed">{entry.note}</p>
+                                    <span className="mt-1 block text-xs sm:text-base font-semibold text-slate-400">{entry.time}</span>
                                 </div>
                             </div>
 
-                            <div className="flex flex-col gap-3 sm:items-end">
-                                <p className={`text-3xl font-black ${isSale ? 'text-teal-500' : 'text-slate-900'}`}>
+                            <div className="flex flex-col gap-2 sm:items-end border-t border-slate-200 pt-3 sm:border-0 sm:pt-0">
+                                <p className={`text-xl sm:text-3xl font-black ${isSale ? 'text-teal-500' : 'text-slate-900'}`}>
                                     {isSale ? '+' : '-'}₦{entry.amount.toLocaleString()}
                                 </p>
-                                <button type="button" className="inline-flex min-h-14 items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 text-lg font-semibold text-slate-800 transition active:scale-95">
-                                    <Edit3 className="h-5 w-5" />
-                                    Edit
+                                <button type="button" className="inline-flex min-h-11 sm:min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-xl sm:rounded-2xl border border-slate-200 bg-white px-4 text-sm sm:text-lg font-bold text-slate-800 transition hover:bg-slate-50 active:scale-95 cursor-pointer">
+                                    <Edit3 className="h-4 w-4" />
+                                    <span>Edit / Ṣàtúnṣe</span>
                                 </button>
                             </div>
                         </article>

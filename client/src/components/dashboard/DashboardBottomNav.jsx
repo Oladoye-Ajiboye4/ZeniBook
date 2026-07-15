@@ -19,7 +19,7 @@ const DashboardBottomNav = ({ activeTab, onChange }) => (
                         key={item.id}
                         type="button"
                         onClick={() => onChange(item.id)}
-                        className={`flex min-h-14 flex-col items-center justify-center rounded-2xl border px-2 py-2 text-base font-semibold transition active:scale-95 ${active
+                        className={`flex min-h-14 flex-col items-center justify-center rounded-2xl border px-2 py-2 text-sm sm:text-base font-semibold transition active:scale-95 ${active
                             ? 'border-indigo-500 bg-indigo-500 text-white shadow-[0_14px_24px_-16px_rgba(99,102,241,0.85)]'
                             : 'border-slate-200 bg-white text-slate-600'
                             }`}

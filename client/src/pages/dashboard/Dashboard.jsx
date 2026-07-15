@@ -170,7 +170,7 @@ const Dashboard = () => {
   return (
     <>
       <DashboardLayout userName={fallbackUser.username || fallbackUser.name} userEmail={fallbackUser.email} onLogout={handleLogout}>
-        <div className="space-y-6">{screen()}</div>
+        <div className="">{screen()}</div>
       </DashboardLayout>
       <DashboardBottomNav activeTab={activeTab} onChange={setActiveTab} />
       <ToastContainer position="top-center" theme="light" transition={Bounce} />
