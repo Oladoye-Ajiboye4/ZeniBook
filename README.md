@@ -102,5 +102,5 @@ npm run dev
 
 ## Demo
 
-🎥 **[Insert Link to Demo Video Here]**
+🎥 **[![Watch the demo](thumbnail.png)](https://drive.google.com/file/d/1Wxa2atMohK8HtbR1pLIuLK3rQR4BIubZ/view?usp=drive_link)**
 
