@@ -106,7 +106,7 @@ const LedgerHistory = ({ entries = [], appLanguage = 'en', activeTableName }) =>
                         className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
                     />
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                     <div className="relative w-full">
                         <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                         <input 
@@ -173,10 +173,6 @@ const LedgerHistory = ({ entries = [], appLanguage = 'en', activeTableName }) =>
                                     <p className={`text-xl sm:text-3xl font-black ${isSale ? 'text-teal-500' : 'text-slate-900'}`}>
                                         {isSale ? '+' : '-'}₦{entry.amount.toLocaleString()}
                                     </p>
-                                    <button type="button" className="inline-flex min-h-11 sm:min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-xl sm:rounded-2xl border border-slate-200 bg-white px-4 text-sm sm:text-lg font-bold text-slate-800 transition hover:bg-slate-50 active:scale-95 cursor-pointer">
-                                        <Edit3 className="h-4 w-4" />
-                                        <span>{getTranslation(appLanguage, 'edit')}</span>
-                                    </button>
                                 </div>
                             </article>
                         );

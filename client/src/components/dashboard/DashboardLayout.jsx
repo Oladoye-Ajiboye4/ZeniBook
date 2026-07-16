@@ -12,25 +12,27 @@ const DashboardLayout = ({ userName, userEmail, onLogout, children, heroBadge = 
                 <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
                     {/* Logo */}
                     <div className="flex items-center gap-2 sm:gap-6">
-                        <div className="flex items-center gap-2">
-                            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-600/20">
-                                <ShieldCheck className="h-5 w-5" />
+                        <div className="flex items-center gap-2 shrink-0">
+                            <span className="inline-flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-lg sm:rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-600/20">
+                                <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5" />
                             </span>
                             <span className="hidden sm:inline-block text-xl font-black tracking-tight text-indigo-600">ZeniBook</span>
                         </div>
                         
-                        <BusinessProfileSelector 
-                            businesses={businesses} 
-                            activeBusiness={activeBusiness} 
-                            setActiveBusiness={setActiveBusiness} 
-                            onRefresh={onBusinessRefresh} 
-                        />
+                        <div className="shrink min-w-0">
+                            <BusinessProfileSelector 
+                                businesses={businesses} 
+                                activeBusiness={activeBusiness} 
+                                setActiveBusiness={setActiveBusiness} 
+                                onRefresh={onBusinessRefresh} 
+                            />
+                        </div>
                     </div>
 
                     {/* Right side options: Profile Info & Log out */}
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
                         {/* Language Selector */}
-                        <div className="flex items-center gap-1 bg-slate-50 border border-slate-100 rounded-xl px-2 py-1.5 sm:px-3 sm:py-2">
+                        <div className="hidden sm:flex items-center gap-1 bg-slate-50 border border-slate-100 rounded-xl px-2 py-1.5 sm:px-3 sm:py-2">
                             <select 
                                 value={appLanguage} 
                                 onChange={(e) => setAppLanguage(e.target.value)}
@@ -42,8 +44,8 @@ const DashboardLayout = ({ userName, userEmail, onLogout, children, heroBadge = 
                             </select>
                         </div>
                         {/* Profile display: full details on desktop, avatar on mobile */}
-                        <div className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-2 py-1.5 sm:px-3 sm:py-2">
-                            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-100 font-bold text-indigo-700 text-sm">
+                        <div className="flex items-center gap-2 rounded-lg sm:rounded-xl border border-slate-100 bg-slate-50 p-1 sm:px-3 sm:py-2">
+                            <span className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md sm:rounded-lg bg-indigo-100 font-bold text-indigo-700 text-xs sm:text-sm">
                                 {userInitial}
                             </span>
                             <div className="hidden sm:flex flex-col text-left">
@@ -57,7 +59,7 @@ const DashboardLayout = ({ userName, userEmail, onLogout, children, heroBadge = 
                             type="button"
                             onClick={onLogout}
                             title="Log out"
-                            className="inline-flex min-h-11 sm:min-h-12 items-center gap-2 rounded-xl bg-slate-900 px-3 sm:px-4 text-sm sm:text-base font-bold text-white transition hover:bg-slate-800 active:scale-95 cursor-pointer"
+                            className="inline-flex min-h-9 sm:min-h-12 items-center justify-center gap-2 rounded-lg sm:rounded-xl bg-slate-900 p-2 sm:px-4 text-sm sm:text-base font-bold text-white transition hover:bg-slate-800 active:scale-95 cursor-pointer"
                         >
                             <LogOut className="h-4 w-4" />
                             <span className="hidden sm:inline">Log out</span>
