@@ -17,7 +17,7 @@ const processEntry = async (req, res) => {
         }
 
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        const { entry, source = 'text', preferredLanguage = 'auto', qaHistory = [], currentDrafts = [] } = req.body;
+        const { entry, source = 'text', preferredLanguage = 'auto', qaHistory = [], currentDrafts = [], businessId, tableId } = req.body;
 
         if (typeof entry !== 'string' || !entry.trim()) {
             return res.status(400).json({ message: 'Entry text is required' });
@@ -36,6 +36,8 @@ const processEntry = async (req, res) => {
 
         const ledgerRecord = await LedgerEntry.create({
             userEmail: decoded.email,
+            businessId,
+            tableId,
             username: decoded.username,
             rawEntry: entry.trim(),
             source,

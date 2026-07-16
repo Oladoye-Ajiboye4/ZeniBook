@@ -1,6 +1,7 @@
 import { LogOut, ShieldCheck, UserCircle2 } from 'lucide-react';
+import BusinessProfileSelector from './BusinessProfileSelector';
 
-const DashboardLayout = ({ userName, userEmail, onLogout, children, heroBadge = 'ZeniBook / The AI Ledger', appLanguage = 'en', setAppLanguage = () => {} }) => {
+const DashboardLayout = ({ userName, userEmail, onLogout, children, heroBadge = 'ZeniBook / The AI Ledger', appLanguage = 'en', setAppLanguage = () => {}, businesses = [], activeBusiness, setActiveBusiness, onBusinessRefresh }) => {
     // Generate initials for the user avatar
     const userInitial = userName ? userName.charAt(0).toUpperCase() : 'T';
 
@@ -10,11 +11,20 @@ const DashboardLayout = ({ userName, userEmail, onLogout, children, heroBadge = 
             <header className="sticky top-0 z-30 w-full border-b border-slate-200 bg-white/90 shadow-sm backdrop-blur-xl">
                 <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
                     {/* Logo */}
-                    <div className="flex items-center gap-2">
-                        <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-600/20">
-                            <ShieldCheck className="h-5 w-5" />
-                        </span>
-                        <span className="text-xl font-black tracking-tight text-indigo-600">ZeniBook</span>
+                    <div className="flex items-center gap-2 sm:gap-6">
+                        <div className="flex items-center gap-2">
+                            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-600/20">
+                                <ShieldCheck className="h-5 w-5" />
+                            </span>
+                            <span className="hidden sm:inline-block text-xl font-black tracking-tight text-indigo-600">ZeniBook</span>
+                        </div>
+                        
+                        <BusinessProfileSelector 
+                            businesses={businesses} 
+                            activeBusiness={activeBusiness} 
+                            setActiveBusiness={setActiveBusiness} 
+                            onRefresh={onBusinessRefresh} 
+                        />
                     </div>
 
                     {/* Right side options: Profile Info & Log out */}

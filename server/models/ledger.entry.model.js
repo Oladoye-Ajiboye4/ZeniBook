@@ -2,6 +2,8 @@ const mongoose = require('mongoose');
 
 const ledgerEntrySchema = new mongoose.Schema({
     userEmail: { type: String, required: true, index: true },
+    businessId: { type: mongoose.Schema.Types.ObjectId, ref: 'BusinessProfile' },
+    tableId: { type: mongoose.Schema.Types.ObjectId, ref: 'TableSession' },
     username: { type: String },
     rawEntry: { type: String, required: true },
     source: { type: String, enum: ['text', 'voice', 'photo'], default: 'text' },

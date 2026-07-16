@@ -53,6 +53,7 @@ Rules
 13. Ask ONLY ONE question at a time (progressive Q&A). If there are multiple issues, pick the most important one first.
 14. If the input contains multiple separate transactions (e.g., a purchase and a sale), extract them as separate objects in the `drafts` array.
 15. If PREVIOUS CONTEXT is provided (QA History or Current Table Drafts), use it to understand what the user is trying to update. If they provide missing data, update the drafts accordingly and increase confidence.
+16. DUPLICATE DETECTION: Check if the new user input strongly matches an entry already present in 'Current Table Drafts' (e.g. same amount, item, and date). If it looks like a duplicate transaction, set `needsFollowUp` to true and add a question to `followUpQuestions` asking if this is a duplicate or a new transaction. (e.g. "This looks like a duplicate of an existing entry. Are you sure you want to add it again?")
 
 Critical fields for a ready row
 type, itemName, totalAmount

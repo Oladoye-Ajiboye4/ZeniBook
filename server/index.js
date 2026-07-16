@@ -11,6 +11,9 @@ const transcribeAudio = require('./pages/transcribeAudio')
 const parseReceipt = require('./pages/parseReceipt')
 const forgotPassword = require('./auth/forgotPassword')
 const resetPassword = require('./auth/resetPassword')
+const businessController = require('./pages/business.controller')
+const tableController = require('./pages/table.controller')
+const analyzeLedger = require('./pages/analyze.controller')
 const express = require('express')
 const multer = require('multer')
 require('dotenv').config()
@@ -59,6 +62,15 @@ app.post('/save-entries', saveLedgerEntries)
 app.post('/transcribe-audio', upload.single('audio'), transcribeAudio)
 app.post('/parse-receipt', upload.single('receipt'), parseReceipt)
 app.get('/getDashboard', getDashboard)
+
+app.get('/business-profiles', businessController.getBusinessProfiles)
+app.post('/business-profiles', businessController.createBusinessProfile)
+
+app.get('/table-sessions', tableController.getTableSessions)
+app.post('/table-sessions', tableController.createTableSession)
+app.put('/table-sessions/:tableId', tableController.updateTableSession)
+
+app.post('/analyze-ledger', analyzeLedger)
 
 app.listen(PORT, () => {
     console.log(`Server listening on http://localhost:${PORT}`)

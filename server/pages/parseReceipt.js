@@ -16,11 +16,52 @@ const parseReceipt = async (req, res) => {
         let extractedText = '';
 
         if (mimeType.startsWith('image/')) {
-            // Use Tesseract for images
-            const { data } = await Tesseract.recognize(buffer, 'eng', {
-                // Remove logger to keep console clean in production
+            // Use Gemma Vision for images
+            const apiKey = process.env.GEMMA_API_KEY;
+            const modelName = process.env.GEMMA_MODEL || process.env.GEMMA_MODEL_NAME || 'gemma-4-31b-it';
+            
+            if (!apiKey) {
+                return res.status(500).json({ message: 'GEMMA_API_KEY is missing' });
+            }
+
+            const { GoogleGenAI } = require('@google/genai');
+            const ai = new GoogleGenAI({ apiKey });
+            
+            const prompt = `Please carefully transcribe all the text, numbers, calculations, and tables from this image. 
+The image might be in low light, have poor handwriting, or be rough. Extract the necessary transaction data (items, quantities, prices, total amounts, dates) as accurately as possible. 
+Also, provide a short, catchy 2-4 word title for this transaction/receipt on the very first line prefixed with "TITLE: ".
+Then output the rest as plain text.`;
+
+            const response = await ai.models.generateContent({
+                model: modelName,
+                contents: [
+                    prompt,
+                    {
+                        inlineData: {
+                            data: buffer.toString('base64'),
+                            mimeType: mimeType
+                        }
+                    }
+                ]
             });
-            extractedText = data.text;
+            
+            const fullText = response.text || '';
+            const lines = fullText.split('\n');
+            let suggestedTableName = 'New Ledger Table';
+            
+            if (lines[0] && lines[0].toUpperCase().startsWith('TITLE:')) {
+                suggestedTableName = lines[0].replace(/TITLE:\s*/i, '').trim();
+                extractedText = lines.slice(1).join('\n').trim();
+            } else {
+                extractedText = fullText.trim();
+            }
+            
+            // attach it to response
+            return res.status(200).json({
+                message: 'File parsed successfully',
+                text: extractedText,
+                suggestedTableName
+            });
         } else if (mimeType === 'application/pdf') {
             // Use pdf-parse for PDFs
             const data = await pdfParse(buffer);

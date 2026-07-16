@@ -184,18 +184,18 @@ const Homepage = () => {
 
   useGSAP(() => {
     // Hero entrance animation
-    gsap.fromTo('[data-hero-fade]', 
+    gsap.fromTo('[data-hero-fade]',
       { y: 40, opacity: 0 },
       { y: 0, opacity: 1, duration: 1.2, stagger: 0.1, ease: 'power3.out' }
     );
 
-    gsap.fromTo('[data-hero-card]', 
+    gsap.fromTo('[data-hero-card]',
       { y: 30, opacity: 0 },
       { y: 0, opacity: 1, duration: 1, stagger: 0.1, delay: 0.4, ease: 'power2.out' }
     );
 
     // Scroll trigger for stats
-    gsap.fromTo('[data-stat-card]', 
+    gsap.fromTo('[data-stat-card]',
       { y: 40, opacity: 0 },
       {
         scrollTrigger: {
@@ -211,7 +211,7 @@ const Homepage = () => {
     );
 
     // Scroll trigger for features
-    gsap.fromTo('[data-feature-card]', 
+    gsap.fromTo('[data-feature-card]',
       { y: 30, opacity: 0 },
       {
         scrollTrigger: {
@@ -227,7 +227,7 @@ const Homepage = () => {
     );
 
     // Scroll trigger for workflow
-    gsap.fromTo('[data-workflow-card]', 
+    gsap.fromTo('[data-workflow-card]',
       { scale: 0.9, opacity: 0 },
       {
         scrollTrigger: {
@@ -243,7 +243,7 @@ const Homepage = () => {
     );
 
     // Scroll trigger for CTA
-    gsap.fromTo('[data-cta-section] > div', 
+    gsap.fromTo('[data-cta-section] > div',
       { y: 30, opacity: 0 },
       {
         scrollTrigger: {
@@ -323,8 +323,8 @@ const Homepage = () => {
             <Link to="/signin" onClick={tap} className="inline-flex min-h-12 sm:min-h-14 items-center justify-center rounded-xl sm:rounded-2xl bg-indigo-600 hover:bg-indigo-700 px-4 sm:px-6 text-sm sm:text-lg font-bold text-white transition-all active:scale-95 shrink-0 shadow-md hover:shadow-lg">
               {text.primaryCta}
             </Link>
-            <button 
-              type="button" 
+            <button
+              type="button"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
               className="inline-flex min-h-12 sm:min-h-14 items-center justify-center rounded-xl sm:rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 px-3 lg:hidden active:scale-95 transition-all cursor-pointer"
             >
@@ -362,7 +362,7 @@ const Homepage = () => {
 
               <div data-hero-fade className="max-w-3xl space-y-5">
                 <p className="text-sm sm:text-base font-bold uppercase tracking-[0.25em] text-teal-300">{text.heroBadge}</p>
-                <h1 className="text-4xl sm:text-5xl font-black leading-tight lg:text-[4rem] text-transparent bg-clip-text bg-gradient-to-r from-white to-white/70">{text.heroTitle}</h1>
+                <h1 className="text-4xl sm:text-5xl font-black leading-tight lg:text-[4rem] text-transparent bg-clip-text bg-linear-to-r from-white to-white/70">{text.heroTitle}</h1>
                 <p className="max-w-2xl text-xl sm:text-2xl leading-relaxed text-slate-300">{text.heroSubtitle}</p>
                 <p className="max-w-2xl text-base sm:text-lg leading-relaxed text-slate-400">{text.heroDetails}</p>
               </div>
@@ -404,7 +404,7 @@ const Homepage = () => {
               >
                 <span className="relative z-10">{text.primaryCta}</span>
                 <ArrowRight className="h-7 w-7 relative z-10 transition-transform group-hover:translate-x-1" />
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:animate-shimmer" />
+                <div className="absolute inset-0 bg-linear-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:animate-shimmer" />
               </Link>
 
               <Link
@@ -429,15 +429,15 @@ const Homepage = () => {
 
       <section data-stats-section className="border-y border-slate-200 bg-white px-4 py-12 sm:px-6 lg:px-8">
         <div className="mx-auto grid w-full max-w-7xl gap-6 text-center md:grid-cols-3">
-          <div data-stat-card className="rounded-[2rem] border border-slate-100 bg-slate-50 p-8 transition-transform hover:-translate-y-1 hover:shadow-md">
+          <div data-stat-card className="rounded-4xl border border-slate-100 bg-slate-50 p-8 transition-transform hover:-translate-y-1 hover:shadow-md">
             <p className="text-5xl font-black text-indigo-600 tracking-tight">10k+</p>
             <p className="mt-3 text-lg font-medium text-slate-600">{text.statOneLabel}</p>
           </div>
-          <div data-stat-card className="rounded-[2rem] border border-slate-100 bg-slate-50 p-8 transition-transform hover:-translate-y-1 hover:shadow-md">
+          <div data-stat-card className="rounded-4xl border border-slate-100 bg-slate-50 p-8 transition-transform hover:-translate-y-1 hover:shadow-md">
             <p className="text-5xl font-black text-teal-500 tracking-tight">$50M+</p>
             <p className="mt-3 text-lg font-medium text-slate-600">{text.statTwoLabel}</p>
           </div>
-          <div data-stat-card className="rounded-[2rem] border border-slate-100 bg-slate-50 p-8 transition-transform hover:-translate-y-1 hover:shadow-md">
+          <div data-stat-card className="rounded-4xl border border-slate-100 bg-slate-50 p-8 transition-transform hover:-translate-y-1 hover:shadow-md">
             <p className="text-5xl font-black text-indigo-600 tracking-tight">99.9%</p>
             <p className="mt-3 text-lg font-medium text-slate-600">{text.statThreeLabel}</p>
           </div>
@@ -472,7 +472,7 @@ const Homepage = () => {
       <section id="workflow" data-workflow-section className="border-y border-slate-200 bg-slate-900 px-4 py-24 sm:px-6 lg:px-8 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-indigo-500/10 rounded-full blur-[100px] translate-x-1/2 -translate-y-1/2 pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-teal-500/10 rounded-full blur-[80px] -translate-x-1/2 translate-y-1/2 pointer-events-none" />
-        
+
         <div className="mx-auto w-full max-w-7xl relative z-10">
           <h3 className="text-center text-3xl sm:text-5xl font-black text-white tracking-tight">{text.workflowHeading}</h3>
           <div className="mt-16 grid gap-6 md:grid-cols-3 lg:gap-10">
@@ -490,7 +490,7 @@ const Homepage = () => {
       </section>
 
       <section id="community" data-cta-section className="px-4 py-24 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-4xl rounded-[3rem] border border-indigo-100 bg-gradient-to-br from-indigo-50 to-white p-10 text-center shadow-xl sm:p-16 relative overflow-hidden">
+        <div className="mx-auto max-w-4xl rounded-[3rem] border border-indigo-100 bg-linear-to-br from-indigo-50 to-white p-10 text-center shadow-xl sm:p-16 relative overflow-hidden">
           <div className="absolute top-0 right-0 p-8 opacity-10 text-indigo-500 pointer-events-none">
             <Sparkles className="w-48 h-48" />
           </div>

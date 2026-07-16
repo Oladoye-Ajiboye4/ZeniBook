@@ -39,13 +39,14 @@ const exportLedgerEntries = async (req, res) => {
     try {
         verifyToken(req);
 
-        const { rows = [], format = 'xlsx' } = req.body;
+        const { rows = [], format = 'xlsx', tableName = 'Ledger' } = req.body;
 
         if (!Array.isArray(rows) || rows.length === 0) {
             return res.status(400).json({ message: 'At least one row is required for export' });
         }
 
         const exportRows = normalizeRows(rows);
+        const safeTableName = tableName.replace(/[^a-z0-9]/gi, '_').toLowerCase();
 
         if (format === 'pdf') {
             const document = new PDFDocument({ size: 'A4', margin: 40 });
@@ -55,11 +56,11 @@ const exportLedgerEntries = async (req, res) => {
             document.on('end', () => {
                 const output = Buffer.concat(chunks);
                 res.setHeader('Content-Type', 'application/pdf');
-                res.setHeader('Content-Disposition', 'attachment; filename=zeniBook-ledger.pdf');
+                res.setHeader('Content-Disposition', `attachment; filename=zeniBook-${safeTableName}.pdf`);
                 res.send(output);
             });
 
-            document.fontSize(18).text('ZeniBook Ledger Export', { align: 'center' });
+            document.fontSize(18).text(`ZeniBook: ${tableName}`, { align: 'center' });
             document.moveDown();
             exportRows.forEach((row) => {
                 document.fontSize(10).text(`${row.index}. ${row.type} | ${row.itemName} | Qty: ${row.quantity} | Total: ${row.totalAmount}`, { continued: false });
@@ -77,7 +78,7 @@ const exportLedgerEntries = async (req, res) => {
         const buffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'buffer' });
 
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        res.setHeader('Content-Disposition', 'attachment; filename=zeniBook-ledger.xlsx');
+        res.setHeader('Content-Disposition', `attachment; filename=zeniBook-${safeTableName}.xlsx`);
         return res.send(buffer);
     } catch (error) {
         console.error('Ledger export failed:', error);

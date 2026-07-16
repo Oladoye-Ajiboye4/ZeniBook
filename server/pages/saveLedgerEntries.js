@@ -36,7 +36,11 @@ const saveLedgerEntries = async (req, res) => {
         }
 
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        const { rows } = req.body;
+        const { rows, businessId, tableId } = req.body;
+
+        if (!businessId || !tableId) {
+            return res.status(400).json({ message: 'businessId and tableId are required' });
+        }
 
         if (!Array.isArray(rows) || rows.length === 0) {
             return res.status(400).json({ message: 'No rows to save' });
@@ -117,7 +121,9 @@ const saveLedgerEntries = async (req, res) => {
                         {
                             $set: {
                                 drafts: finalDrafts,
-                                status: 'ready'
+                                status: 'ready',
+                                businessId,
+                                tableId
                             }
                         }
                     );
@@ -132,6 +138,8 @@ const saveLedgerEntries = async (req, res) => {
                 // It's a manually added row
                 let entryDoc = await LedgerEntry.create({
                     userEmail: decoded.email,
+                    businessId,
+                    tableId,
                     username: decoded.username,
                     rawEntry: row.rawEntry || 'Manually added entry',
                     source: 'manual',

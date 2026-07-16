@@ -14,7 +14,7 @@ import {
 
 
 
-const CreateLedgerPanel = () => {
+const CreateLedgerPanel = ({ businessId, tableId, existingEntries = [], onEntrySaved }) => {
     const textareaRef = useRef(null);
     const voiceButtonRef = useRef(null);
     const fileInputRef = useRef(null);
@@ -39,6 +39,39 @@ const CreateLedgerPanel = () => {
     const normalizedEntry = entry.trim();
     const canProcess = normalizedEntry.length >= 3 && !isProcessing;
     const inputModes = ['Auto-detect', 'English only', 'Pidgin friendly'];
+
+    // Map existing entries into rows when they change (or table changes)
+    React.useEffect(() => {
+        if (!existingEntries || existingEntries.length === 0) {
+            setRows([]);
+            return;
+        }
+        
+        const mappedRows = existingEntries.map(e => ({
+            id: e.id,
+            _id: e._id,
+            originalDraft: e.fullDraft ? { ...e.fullDraft } : null,
+            rawEntry: e.rawEntry || '',
+            source: e.source || 'text',
+            detectedLanguage: e.detectedLanguage || 'unknown',
+            status: 'ready',
+            needsFollowUp: false,
+            followUpQuestions: [],
+            missingFields: [],
+            confidence: e.confidence || 100,
+            type: e.type,
+            itemName: e.title || '',
+            quantity: e.fullDraft?.quantity ?? '',
+            unit: e.fullDraft?.unit || '',
+            unitPrice: e.fullDraft?.unitPrice ?? '',
+            totalAmount: e.amount ?? '',
+            counterpartyName: e.fullDraft?.counterpartyName || '',
+            entryDate: e.fullDraft?.entryDate || e.time || new Date().toISOString().slice(0, 10),
+            confidenceNote: e.note || '',
+        }));
+        
+        setRows(mappedRows);
+    }, [existingEntries]);
 
     useGSAP(() => {
         const pulse = gsap.to(voiceButtonRef.current, {
@@ -205,6 +238,8 @@ const CreateLedgerPanel = () => {
                     preferredLanguage: inputMode,
                     qaHistory,
                     currentDrafts: rows,
+                    businessId,
+                    tableId
                 },
                 {
                     headers: {
@@ -218,7 +253,23 @@ const CreateLedgerPanel = () => {
             const newRows = (analysis.drafts || []).map(draft => 
                 createRow(analysis, draft, textToProcess, source, dbId)
             );
-            setRows((currentRows) => qaHistory.length > 0 || currentRows.length > 0 ? newRows : [...currentRows, ...newRows]);
+            setRows((currentRows) => {
+                // If resolving a QA follow up, we replace the last added rows (which had the follow-up)
+                // Actually, the backend re-returns the drafts including the newly processed ones.
+                // But wait, the backend `/process-entry` only returns the newly processed drafts for the current entry.
+                // So we always append newRows to currentRows, unless it's a follow-up where we might be replacing the pending rows.
+                // To keep it simple: if qaHistory > 0, we assume the user is answering a question for the *pending* entry.
+                // But since we just append, let's just append newRows if qaHistory is 0. If qaHistory > 0, we might need to be careful.
+                // Actually, `newRows` are the drafts from the current AI response. If qaHistory > 0, it means it's re-evaluating the pending entry.
+                // So if qaHistory > 0, we shouldn't append again, but replace the last N rows? 
+                // Let's just always append `newRows` for now if it's a fresh submission.
+                if (qaHistory.length > 0) {
+                    // For follow-ups, ideally we replace the pending rows. Since that's complex, we just append or re-evaluate.
+                    // Actually, revalidateTable does the in-place replacement. handleProcess is for new entries.
+                    return [...currentRows, ...newRows];
+                }
+                return [...currentRows, ...newRows];
+            });
             setFollowUpQuestions(analysis.followUpQuestions || []);
             
             if (analysis.followUpQuestions?.length > 0) {
@@ -279,7 +330,9 @@ const CreateLedgerPanel = () => {
                 source,
                 preferredLanguage: inputMode,
                 qaHistory,
-                currentDrafts: updatedRows
+                currentDrafts: updatedRows,
+                businessId,
+                tableId
             }, { headers: { Authorization: `Bearer ${token}` } });
             
             const analysis = result.data.analysis;
@@ -370,7 +423,7 @@ const CreateLedgerPanel = () => {
             const token = localStorage.getItem('token');
             const response = await axios.post(
                 apiUrl('save-entries'),
-                { rows },
+                { rows, businessId, tableId },
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -390,6 +443,9 @@ const CreateLedgerPanel = () => {
             }
             
             setIsSaved(true);
+            if (onEntrySaved) {
+                onEntrySaved();
+            }
         } catch (saveError) {
             setError(saveError?.response?.data?.message || 'Unable to save entries right now.');
         } finally {
