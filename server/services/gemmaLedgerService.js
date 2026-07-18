@@ -91,36 +91,48 @@ const analyzeLedgerEntry = async ({ entry, source = 'text', preferredLanguage = 
         return fallbackAnalyze(entry);
     }
 
-    try {
-        const response = await ai.models.generateContent({
-            model: modelName,
-            contents: `Current Date Context: ${today()} (Use this exact date for the transaction unless a different date is explicitly stated)\nPreferred response language: ${preferredLanguage}\nInput source: ${source}\n\nPREVIOUS CONTEXT:\n${context.qaHistory ? 'QA History: ' + JSON.stringify(context.qaHistory) + '\n' : ''}${context.currentDrafts ? 'Current Table Drafts: ' + JSON.stringify(context.currentDrafts) + '\n' : ''}\nUSER INPUT / TRANSACTION NOTE: ${entry}`,
-            config: {
-                systemInstruction: promptText,
-                responseMimeType: 'application/json',
-                responseJsonSchema: ledgerResponseSchema,
-                temperature: 0.2,
-                topP: 0.9,
-                maxOutputTokens: 1200,
-            },
-        });
+    let retries = 0;
+    const maxRetries = 1;
 
-        if (!response.text) {
-            return fallbackAnalyze(entry);
+    while (retries <= maxRetries) {
+        try {
+            const response = await ai.models.generateContent({
+                model: modelName,
+                contents: `Current Date Context: ${today()} (Use this exact date for the transaction unless a different date is explicitly stated)\nPreferred response language: ${preferredLanguage}\nInput source: ${source}\n\nPREVIOUS CONTEXT:\n${context.qaHistory ? 'QA History: ' + JSON.stringify(context.qaHistory) + '\n' : ''}${context.currentDrafts ? 'Current Table Drafts: ' + JSON.stringify(context.currentDrafts) + '\n' : ''}\nUSER INPUT / TRANSACTION NOTE: ${entry}`,
+                config: {
+                    systemInstruction: promptText,
+                    responseMimeType: 'application/json',
+                    responseJsonSchema: ledgerResponseSchema,
+                    temperature: 0.2,
+                    topP: 0.9,
+                    maxOutputTokens: 1200,
+                },
+            });
+
+            if (!response.text) {
+                if (retries >= maxRetries) return fallbackAnalyze(entry);
+                retries++;
+                continue;
+            }
+
+            const parsed = safeJsonParse(response.text);
+            return {
+                ...parsed,
+                normalizedInput: parsed.normalizedInput || normalizeWhitespace(entry),
+                drafts: (parsed.drafts || []).map(d => ({
+                    ...d,
+                    entryDate: d.entryDate || today(),
+                })),
+            };
+        } catch (error) {
+            console.error(`Gemma ledger analysis failed (attempt ${retries + 1}):`, error?.message || error);
+            if (retries >= maxRetries) {
+                return fallbackAnalyze(entry);
+            }
+            retries++;
+            // wait 1.5 seconds before retrying to prevent hammering
+            await new Promise(resolve => setTimeout(resolve, 1500));
         }
-
-        const parsed = safeJsonParse(response.text);
-        return {
-            ...parsed,
-            normalizedInput: parsed.normalizedInput || normalizeWhitespace(entry),
-            drafts: (parsed.drafts || []).map(d => ({
-                ...d,
-                entryDate: d.entryDate || today(),
-            })),
-        };
-    } catch (error) {
-        console.error('Gemma ledger analysis failed:', error?.message || error);
-        return fallbackAnalyze(entry);
     }
 };
 

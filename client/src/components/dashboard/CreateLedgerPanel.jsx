@@ -372,8 +372,6 @@ const CreateLedgerPanel = ({ businessId, tableId, existingEntries = [], onEntryS
                 if (row.id !== rowId) return row;
                 return { ...row, [field]: value };
             });
-            // Auto revalidate on edit
-            setTimeout(() => revalidateTable(updated), 500);
             return updated;
         });
     };
