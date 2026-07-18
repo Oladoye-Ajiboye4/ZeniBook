@@ -2,9 +2,10 @@ import { useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { Edit3, Filter, ArrowUpRight, ArrowDownRight, Search, Calendar, DollarSign } from 'lucide-react';
-import { getTranslation } from '../../utils/translations';
+import { useLanguage } from '../../../contexts/LanguageContext';
 
-const LedgerHistory = ({ entries = [], appLanguage = 'en', activeTableName }) => {
+const LedgerHistory = ({ entries = [], activeTableName }) => {
+    const { t } = useLanguage();
     const listRef = useRef(null);
     const [filter, setFilter] = useState('all');
     
@@ -68,14 +69,14 @@ const LedgerHistory = ({ entries = [], appLanguage = 'en', activeTableName }) =>
         <section ref={listRef} className="space-y-4 rounded-3xl sm:rounded-4xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.3)] sm:p-6 text-left">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-4">
                 <div>
-                    <p className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider">{getTranslation(appLanguage, 'ledgerRecords')}</p>
-                    <h2 className="mt-2 text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">{getTranslation(appLanguage, 'transactionHistory')} {activeTableName ? `- ${activeTableName}` : ''}</h2>
+                    <p className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider">{t('ledger.ledgerRecords')}</p>
+                    <h2 className="mt-2 text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">{t('ledger.transactionHistory')} {activeTableName ? `- ${activeTableName}` : ''}</h2>
                 </div>
                 <div className="flex flex-wrap gap-2">
                     {[
-                        { id: 'all', label: getTranslation(appLanguage, 'all') },
-                        { id: 'sales', label: getTranslation(appLanguage, 'salesValue') },
-                        { id: 'expenses', label: getTranslation(appLanguage, 'expensesValue') },
+                        { id: 'all', label: t('ledger.all') },
+                        { id: 'sales', label: t('ledger.sales') },
+                        { id: 'expenses', label: t('ledger.expenses') },
                     ].map((item) => {
                         const active = filter === item.id;
                         return (

@@ -5,6 +5,7 @@ const userSchema = new mongoose.Schema({
     email: { type: String, unique: true, required: true },
     password: { type: String, required: true },
     provider: { type: String, default: 'manual' },
+    preferredLanguage: { type: String, default: 'en' },
     createdAt: { type: Date, default: Date.now }
 })
 

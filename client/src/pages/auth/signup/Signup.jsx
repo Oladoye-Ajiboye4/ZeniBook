@@ -7,119 +7,19 @@ import axios from 'axios';
 import firebaseConfig from '../../../firebase/config';
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth, signInWithPopup, GoogleAuthProvider, GithubAuthProvider } from 'firebase/auth';
-import { ArrowRight, GitBranch, Sparkles, UserPlus } from 'lucide-react';
+import { ArrowRight, Sparkles, UserPlus, Eye, EyeOff } from 'lucide-react';
 import AuthShell from '../../../components/AuthShell';
-import { useState, useMemo } from 'react';
-
-const LANGUAGE_STORAGE_KEY = 'zenibook.homepage.language';
-
-const copyByLanguage = {
-  en: {
-    eyebrow: 'New trader onboarding',
-    title: 'Join ZeniBook and start your money story today.',
-    subtitle: 'Register now. We keep the flow warm, respectful, and easy to follow.',
-    bullet1Label: 'Quick setup',
-    bullet1Copy: 'Create your account in a few easy steps.',
-    bullet2Label: 'Local language hints',
-    bullet2Copy: 'English, Yoruba, and Pidgin stay side by side.',
-    footerText: 'Already have an account?',
-    footerLink: 'Go back to sign in.',
-    headingEyebrow: 'Sign Up',
-    headingTitle: 'Build your trader account.',
-    headingSubtitle: 'Use simple details, then move straight into the dashboard when you\'re ready.',
-    labelUsername: 'Trader Name',
-    placeholderUsername: 'e.g. Ayo Market',
-    hintUsername: 'Your display name for the dashboard.',
-    labelEmail: 'Email',
-    placeholderEmail: 'you@example.com',
-    hintEmail: 'We use this to secure your account.',
-    labelPassword: 'Password',
-    placeholderPassword: 'Create password',
-    hintPassword: 'Use 8+ characters with mixed cases and a number.',
-    labelConfirm: 'Confirm Password',
-    placeholderConfirm: 'Repeat password',
-    btnCreating: 'Creating Account...',
-    btnCreate: 'Create Account',
-    btnBackSignin: 'Back to Sign In',
-    btnGoHome: 'Go Home',
-    continueWith: 'Or continue with',
-    googleSignUp: 'Google sign up',
-  },
-  yo: {
-    eyebrow: 'Iforukọsilẹ oniṣowo tuntun',
-    title: 'Darapọ mọ ZeniBook ki o bẹrẹ itan owo rẹ loni.',
-    subtitle: 'Forúkọsílẹ̀ bayii. Igbese naa rọrun, bọwọ fun ọ, o si rọrun lati tẹle.',
-    bullet1Label: 'Eto iyara',
-    bullet1Copy: 'Ṣẹda akanti rẹ ni awọn igbese diẹ.',
-    bullet2Label: 'Ede ibilẹ',
-    bullet2Copy: 'A n lo Gẹẹsi, Yoruba, ati Pidgin lapapo.',
-    footerText: 'Ṣe o ti ni akanti tẹlẹ?',
-    footerLink: 'Lọ pada lati wọlé.',
-    headingEyebrow: 'Forúkọsílẹ̀',
-    headingTitle: 'Ṣẹda akanti oniṣowo rẹ.',
-    headingSubtitle: 'Lo awọn alaye ti o rọrun, lẹhinna wọle si dashboard nigbati o ba ṣetan.',
-    labelUsername: 'Orukọ Oniṣowo',
-    placeholderUsername: 'b.a. Ayo Market',
-    hintUsername: 'Orukọ rẹ fun dashboard.',
-    labelEmail: 'Imeeli',
-    placeholderEmail: 'you@example.com',
-    hintEmail: 'A n lo eyi lati daabobo akanti rẹ.',
-    labelPassword: 'Ọrọigbaniwọle',
-    placeholderPassword: 'Ṣẹda ọrọigbaniwọle',
-    hintPassword: 'Lo ohun kikọ 8+ pẹlu lẹta nla, kekere ati nọmba.',
-    labelConfirm: 'Jẹrisi Ọrọigbaniwọle',
-    placeholderConfirm: 'Tẹ ọrọigbaniwọle lẹẹkan si',
-    btnCreating: 'A n ṣẹda akanti...',
-    btnCreate: 'Ṣẹda Akanti',
-    btnBackSignin: 'Pada si Wọlé',
-    btnGoHome: 'Lọ si Ile',
-    continueWith: 'Tabi tẹsiwaju pẹlu',
-    googleSignUp: 'Forukọsilẹ pẹlu Google',
-  },
-  pcm: {
-    eyebrow: 'New trader register',
-    title: 'Join ZeniBook make you start your money story today.',
-    subtitle: 'Register now. We make am simple and easy to follow.',
-    bullet1Label: 'Quick setup',
-    bullet1Copy: 'Create your account sharp-sharp.',
-    bullet2Label: 'Local language',
-    bullet2Copy: 'English, Yoruba, and Pidgin dey for you.',
-    footerText: 'You don get account already?',
-    footerLink: 'Go back to sign in.',
-    headingEyebrow: 'Sign Up',
-    headingTitle: 'Build your trader account.',
-    headingSubtitle: 'Use simple details, then enter dashboard when you dey ready.',
-    labelUsername: 'Trader Name',
-    placeholderUsername: 'e.g. Ayo Market',
-    hintUsername: 'Your name for the dashboard.',
-    labelEmail: 'Email',
-    placeholderEmail: 'you@example.com',
-    hintEmail: 'We dey use this one to secure your account.',
-    labelPassword: 'Password',
-    placeholderPassword: 'Create password',
-    hintPassword: 'Make e reach 8 characters with big/small letter and number.',
-    labelConfirm: 'Confirm Password',
-    placeholderConfirm: 'Repeat password',
-    btnCreating: 'Creating Account...',
-    btnCreate: 'Create Account',
-    btnBackSignin: 'Back to Sign In',
-    btnGoHome: 'Go Home',
-    continueWith: 'Or continue with',
-    googleSignUp: 'Google sign up',
-  }
-};
+import { useState } from 'react';
+import { useLanguage } from '../../../contexts/LanguageContext';
 
 const Signup = () => {
   const signupUrl = `${import.meta.env.VITE_BASE_URL}handle-signup`;
   const manualSignupUrl = `${import.meta.env.VITE_BASE_URL}manual-signup`;
   const navigate = useNavigate();
 
-  const [language] = useState(() => {
-    const storedLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    return ['en', 'yo', 'pcm'].includes(storedLanguage) ? storedLanguage : 'en';
-  });
-
-  const text = useMemo(() => copyByLanguage[language] || copyByLanguage.en, [language]);
+  const { t } = useLanguage();
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const notify = () => {
     toast.success('Sign up Successful!', {
@@ -242,90 +142,101 @@ const Signup = () => {
       });
   };
 
-  const githubSignUpBtn = () => {
-    signInWithPopup(auth, githubProvider)
-      .then((result) => {
-        const credential = GithubAuthProvider.credentialFromResult(result);
-        const token = credential.accessToken;
-        const user = result.user;
-        const userData = { username: user.displayName, email: user.email, token, provider: 'github' };
-
-        axios.post(signupUrl, userData)
-          .then((result) => {
-            if (result.status === 201) {
-              const token = result.data.user.token;
-
-              if (token) {
-                localStorage.setItem('token', token);
-              }
-
-              notify();
-              localStorage.setItem('user', JSON.stringify(result.data.user));
-              setTimeout(() => navigate('/dashboard'), 1000);
-            }
-          })
-          .catch(() => {
-            errorNotify('Server error. Try again later');
-          });
-      })
-      .catch((error) => {
-        handlePopupError('GitHub', error.code);
-      });
-  };
-
-
   return (
     <AuthShell
-      eyebrow={text.eyebrow}
-      title={text.title}
-      subtitle={text.subtitle}
+      eyebrow={t('auth.signup.eyebrow')}
+      title={t('auth.signup.title')}
+      subtitle={t('auth.signup.subtitle')}
       bullets={[
-        { icon: <UserPlus className="h-5 w-5" />, label: text.bullet1Label, copy: text.bullet1Copy },
-        { icon: <Sparkles className="h-5 w-5" />, label: text.bullet2Label, copy: text.bullet2Copy },
+        { icon: <UserPlus className="h-5 w-5" />, label: t('auth.signup.bullet1Label'), copy: t('auth.signup.bullet1Copy') },
+        { icon: <Sparkles className="h-5 w-5" />, label: t('auth.signup.bullet2Label'), copy: t('auth.signup.bullet2Copy') },
       ]}
       footer={
         <p className="text-center text-lg text-slate-600">
-          {text.footerText} <Link to="/signin" className="font-semibold text-indigo-600">{text.footerLink}</Link>
+          {t('auth.signup.footerText')} <Link to="/signin" className="font-semibold text-indigo-600">{t('auth.signup.footerLink')}</Link>
         </p>
       }
     >
       <div className="space-y-6">
         <div className="space-y-3">
-          <p className="text-lg font-semibold uppercase tracking-[0.22em] text-slate-500">{text.headingEyebrow}</p>
-          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900">{text.headingTitle}</h1>
-          <p className="text-lg leading-relaxed text-slate-600">{text.headingSubtitle}</p>
+          <p className="text-lg font-semibold uppercase tracking-[0.22em] text-slate-500">{t('auth.signup.headingEyebrow')}</p>
+          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900">{t('auth.signup.headingTitle')}</h1>
+          <p className="text-lg leading-relaxed text-slate-600">{t('auth.signup.headingSubtitle')}</p>
         </div>
 
         <form className="space-y-5" onSubmit={formik.handleSubmit}>
-          <InputField type="text" name="username" label={text.labelUsername} placeholder={text.placeholderUsername} hint={text.hintUsername} formik={formik} autoComplete="username" />
-          <InputField type="text" name="email" label={text.labelEmail} placeholder={text.placeholderEmail} hint={text.hintEmail} formik={formik} autoComplete="email" inputMode="email" />
-          <InputField type="password" name="password" label={text.labelPassword} placeholder={text.placeholderPassword} hint={text.hintPassword} formik={formik} autoComplete="new-password" />
-          <InputField type="password" name="confirmPassword" label={text.labelConfirm} placeholder={text.placeholderConfirm} formik={formik} autoComplete="new-password" />
+          <InputField type="text" name="username" label={t('auth.signup.labelUsername')} placeholder={t('auth.signup.placeholderUsername')} hint={t('auth.signup.hintUsername')} formik={formik} autoComplete="username" />
+          <InputField type="text" name="email" label={t('auth.signup.labelEmail')} placeholder={t('auth.signup.placeholderEmail')} hint={t('auth.signup.hintEmail')} formik={formik} autoComplete="email" inputMode="email" />
+          
+          <InputField 
+            type={showPassword ? "text" : "password"} 
+            name="password" 
+            label={t('auth.signup.labelPassword')} 
+            placeholder={t('auth.signup.placeholderPassword')} 
+            hint={t('auth.signup.hintPassword')} 
+            formik={formik} 
+            autoComplete="new-password" 
+            actionButton={
+              <button 
+                type="button" 
+                onClick={() => setShowPassword(!showPassword)}
+                className="p-2 text-slate-400 hover:text-teal-600 transition-colors"
+                aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+              >
+                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </button>
+            }
+          />
+          
+          <InputField 
+            type={showConfirmPassword ? "text" : "password"} 
+            name="confirmPassword" 
+            label={t('auth.signup.labelConfirm')} 
+            placeholder={t('auth.signup.placeholderConfirm')} 
+            formik={formik} 
+            autoComplete="new-password" 
+            actionButton={
+              <button 
+                type="button" 
+                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                className="p-2 text-slate-400 hover:text-teal-600 transition-colors"
+                aria-label={showConfirmPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+              >
+                {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </button>
+            }
+          />
 
           <button
             type="submit"
             className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-3xl bg-teal-400 px-5 text-lg font-bold text-slate-900 shadow-[0_18px_36px_-24px_rgba(45,212,191,0.85)] transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
             disabled={!formik.isValid || formik.isSubmitting}
           >
-            <span>{formik.isSubmitting ? text.btnCreating : text.btnCreate}</span>
+            <span>{formik.isSubmitting ? t('auth.signup.btnCreating') : t('auth.signup.btnCreate')}</span>
             <ArrowRight className="h-5 w-5" />
           </button>
         </form>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Link to="/signin" className="inline-flex min-h-14 items-center justify-center rounded-3xl border border-slate-200 bg-slate-50 px-5 text-lg font-semibold text-slate-900 transition active:scale-95">
-            {text.btnBackSignin}
+            {t('auth.signup.btnBackSignin')}
           </Link>
           <Link to="/" className="inline-flex min-h-14 items-center justify-center rounded-3xl border border-teal-300 bg-teal-50 px-5 text-lg font-semibold text-slate-900 transition active:scale-95">
-            {text.btnGoHome}
+            {t('auth.signup.btnGoHome')}
           </Link>
         </div>
 
         <div className="space-y-3 rounded-[1.75rem] border border-slate-200 bg-slate-50 p-5">
-          <p className="text-lg font-semibold text-slate-500">{text.continueWith}</p>
-          <button type="button" onClick={() => googleSignUpBtn()} className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-3xl border border-slate-200 bg-white px-5 text-lg font-semibold text-slate-900 transition active:scale-95">
-            <Sparkles className="h-5 w-5 text-indigo-500" />
-            <span>{text.googleSignUp}</span>
+          <p className="text-lg font-semibold text-slate-500">{t('auth.signup.continueWith')}</p>
+          <button type="button" onClick={() => googleSignUpBtn()} className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-3xl border border-slate-200 bg-white px-5 text-lg font-semibold text-slate-900 transition hover:bg-slate-50 active:scale-95">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" className="w-5 h-5">
+              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+              <path fill="none" d="M0 0h48v48H0z"/>
+            </svg>
+            <span>{t('auth.signUpWithGoogle')}</span>
           </button>
          
         </div>

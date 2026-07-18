@@ -10,6 +10,7 @@ import Dashboard from './pages/dashboard/Dashboard.jsx';
 import ForgotPassword from './pages/auth/forgotPassword/ForgotPassword.jsx';
 import ResetPassword from './pages/auth/resetPassword/ResetPassword.jsx';
 import NotFound from './pages/notFound/NotFound.jsx';
+import { LanguageProvider } from './contexts/LanguageContext.jsx';
 
 const router = createBrowserRouter([
   {
@@ -44,6 +45,8 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <LanguageProvider>
+      <RouterProvider router={router} />
+    </LanguageProvider>
   </StrictMode>,
 )

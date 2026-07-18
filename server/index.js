@@ -14,6 +14,7 @@ const resetPassword = require('./auth/resetPassword')
 const businessController = require('./pages/business.controller')
 const tableController = require('./pages/table.controller')
 const analyzeLedger = require('./pages/analyze.controller')
+const i18nController = require('./pages/i18n.controller')
 const express = require('express')
 const multer = require('multer')
 require('dotenv').config()
@@ -71,6 +72,9 @@ app.post('/table-sessions', tableController.createTableSession)
 app.put('/table-sessions/:tableId', tableController.updateTableSession)
 
 app.post('/analyze-ledger', analyzeLedger)
+
+app.get('/api/i18n/:langCode', i18nController.getLanguageDictionary)
+app.patch('/api/users/me', i18nController.updatePreferredLanguage)
 
 app.listen(PORT, () => {
     console.log(`Server listening on http://localhost:${PORT}`)

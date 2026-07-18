@@ -27,6 +27,7 @@ const CreateLedgerPanel = ({ businessId, tableId, existingEntries = [], onEntryS
     const [isProcessing, setIsProcessing] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [isSaved, setIsSaved] = useState(false);
+    const [deletedRowIds, setDeletedRowIds] = useState([]);
     const [rows, setRows] = useState([]);
     const [followUpQuestions, setFollowUpQuestions] = useState([]);
     const [source, setSource] = useState('text');
@@ -405,7 +406,13 @@ const CreateLedgerPanel = ({ businessId, tableId, existingEntries = [], onEntryS
     };
 
     const deleteRow = (rowId) => {
-        setRows((currentRows) => currentRows.filter((row) => row.id !== rowId));
+        setRows((currentRows) => {
+            const rowToDelete = currentRows.find(row => row.id === rowId);
+            if (rowToDelete && rowToDelete._id) {
+                setDeletedRowIds(prev => [...prev, rowToDelete._id]);
+            }
+            return currentRows.filter((row) => row.id !== rowId);
+        });
     };
 
     const confirmAndSave = async () => {
@@ -421,7 +428,7 @@ const CreateLedgerPanel = ({ businessId, tableId, existingEntries = [], onEntryS
             const token = localStorage.getItem('token');
             const response = await axios.post(
                 apiUrl('save-entries'),
-                { rows, businessId, tableId },
+                { rows, deletedRowIds, businessId, tableId },
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -441,6 +448,7 @@ const CreateLedgerPanel = ({ businessId, tableId, existingEntries = [], onEntryS
             }
             
             setIsSaved(true);
+            setDeletedRowIds([]);
             if (onEntrySaved) {
                 onEntrySaved();
             }

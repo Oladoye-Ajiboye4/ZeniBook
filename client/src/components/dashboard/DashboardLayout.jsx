@@ -1,7 +1,9 @@
 import { LogOut, ShieldCheck, UserCircle2 } from 'lucide-react';
 import BusinessProfileSelector from './BusinessProfileSelector';
+import { useLanguage } from '../../../contexts/LanguageContext';
 
-const DashboardLayout = ({ userName, userEmail, onLogout, children, heroBadge = 'ZeniBook / The AI Ledger', appLanguage = 'en', setAppLanguage = () => {}, businesses = [], activeBusiness, setActiveBusiness, onBusinessRefresh }) => {
+const DashboardLayout = ({ userName, userEmail, onLogout, children, heroBadge = 'ZeniBook / The AI Ledger', businesses = [], activeBusiness, setActiveBusiness, onBusinessRefresh }) => {
+    const { currentLanguage, changeLanguage, t } = useLanguage();
     // Generate initials for the user avatar
     const userInitial = userName ? userName.charAt(0).toUpperCase() : 'T';
 
@@ -34,8 +36,8 @@ const DashboardLayout = ({ userName, userEmail, onLogout, children, heroBadge = 
                         {/* Language Selector */}
                         <div className="hidden sm:flex items-center gap-1 bg-slate-50 border border-slate-100 rounded-xl px-2 py-1.5 sm:px-3 sm:py-2">
                             <select 
-                                value={appLanguage} 
-                                onChange={(e) => setAppLanguage(e.target.value)}
+                                value={currentLanguage} 
+                                onChange={(e) => changeLanguage(e.target.value)}
                                 className="bg-transparent text-sm font-bold text-slate-700 outline-none cursor-pointer"
                             >
                                 <option value="en">Eng</option>

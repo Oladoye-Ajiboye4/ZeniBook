@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const LedgerEntry = require('../models/ledger.entry.model');
+const User = require('../models/user.model');
 const { GoogleGenAI } = require('@google/genai');
 
 const analyzeLedger = async (req, res) => {
@@ -22,6 +23,11 @@ const analyzeLedger = async (req, res) => {
         if (!tableId) {
             return res.status(400).json({ message: 'tableId is required for analysis' });
         }
+
+        const user = await User.findOne({ email: decoded.email });
+        const langCode = user?.preferredLanguage || 'en';
+        const languageMap = { 'en': 'English', 'yo': 'Yoruba', 'pcm': 'Nigerian Pidgin' };
+        const preferredLanguageName = languageMap[langCode] || 'English';
 
         const entries = await LedgerEntry.find({ userEmail: decoded.email, tableId, status: 'ready' });
 
@@ -64,6 +70,8 @@ Your goal is to:
 1. Provide a brief overview of their financial health based on the data.
 2. Identify important insights that can drive business innovation and growth.
 3. Provide specific, actionable guidance on how the business can grow, cut costs, or optimize based on the specific items they are buying or selling.
+
+CRITICAL INSTRUCTION: You MUST formulate your "overview", "insights", and "growthSuggestions" entirely in ${preferredLanguageName}.
 
 Output format MUST be a structured JSON object with the following schema:
 {

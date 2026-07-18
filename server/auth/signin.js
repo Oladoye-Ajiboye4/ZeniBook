@@ -10,9 +10,19 @@ const handleSignin = async (req, res) => {
       return res.status(400).json({ message: 'Email is required' });
     }
 
-    const user = await userModel.findOne({ email });
+    let user = await userModel.findOne({ email });
     if (!user) {
-      return res.status(404).json({ message: 'User not found' });
+      if (provider === 'google' || provider === 'github') {
+        const newUser = new userModel({
+          username: username || email.split('@')[0],
+          email,
+          password: 'N/A',
+          provider
+        });
+        user = await newUser.save();
+      } else {
+        return res.status(404).json({ message: 'User not found' });
+      }
     }
 
     const token = jwt.sign(

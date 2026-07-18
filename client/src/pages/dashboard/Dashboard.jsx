@@ -10,8 +10,6 @@ import LedgerSummary from '../../components/dashboard/LedgerSummary';
 import DashboardBottomNav from '../../components/dashboard/DashboardBottomNav';
 import TableSidebar from '../../components/dashboard/TableSidebar';
 import { apiUrl } from '../../utils/api';
-import { getTranslation } from '../../utils/translations';
-
 const Dashboard = () => {
   const [user, setUser] = useState(() => {
     try {
@@ -22,7 +20,6 @@ const Dashboard = () => {
   })
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('home')
-  const [appLanguage, setAppLanguage] = useState('en')
   
   const [businesses, setBusinesses] = useState([])
   const [activeBusiness, setActiveBusiness] = useState(null)
@@ -163,7 +160,7 @@ const Dashboard = () => {
     }
 
     if (activeTab === 'history') {
-      return <LedgerHistory entries={dashboardData.entries} appLanguage={appLanguage} activeTableName={tables.find(t => t._id === activeTable)?.name} />;
+      return <LedgerHistory entries={dashboardData.entries} activeTableName={tables.find(t => t._id === activeTable)?.name} />;
     }
 
     if (activeTab === 'summary') {
@@ -172,11 +169,10 @@ const Dashboard = () => {
                 entries={dashboardData.entries}
                 tableId={activeTable}
                 businessId={activeBusiness}
-                appLanguage={appLanguage} 
              />;
     }
 
-    return <DashboardHome stats={dashboardData.stats} appLanguage={appLanguage} />;
+    return <DashboardHome stats={dashboardData.stats} />;
   };
 
   return (
@@ -185,8 +181,6 @@ const Dashboard = () => {
           userName={fallbackUser.username || fallbackUser.name} 
           userEmail={fallbackUser.email} 
           onLogout={handleLogout} 
-          appLanguage={appLanguage} 
-          setAppLanguage={setAppLanguage}
           businesses={businesses}
           activeBusiness={activeBusiness}
           setActiveBusiness={setActiveBusiness}

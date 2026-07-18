@@ -36,7 +36,7 @@ const saveLedgerEntries = async (req, res) => {
         }
 
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        const { rows, businessId, tableId } = req.body;
+        const { rows, deletedRowIds, businessId, tableId } = req.body;
 
         if (!businessId || !tableId) {
             return res.status(400).json({ message: 'businessId and tableId are required' });
@@ -166,9 +166,19 @@ const saveLedgerEntries = async (req, res) => {
                 savedEntries.push({ clientSideId: row.id, _id: entryDoc._id });
             }
 
+        let deletedCount = 0;
+        if (Array.isArray(deletedRowIds) && deletedRowIds.length > 0) {
+            const deleteResult = await LedgerEntry.deleteMany({
+                _id: { $in: deletedRowIds },
+                userEmail: decoded.email
+            });
+            deletedCount = deleteResult.deletedCount;
+        }
+
         return res.status(200).json({
             message: 'Entries saved successfully',
             savedEntries,
+            deletedCount,
             rlhfFeedbackLogged: rlhfEntriesCount
         });
     } catch (error) {
