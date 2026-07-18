@@ -9,6 +9,7 @@ import Signin from './pages/auth/signin/Signin.jsx';
 import Dashboard from './pages/dashboard/Dashboard.jsx';
 import ForgotPassword from './pages/auth/forgotPassword/ForgotPassword.jsx';
 import ResetPassword from './pages/auth/resetPassword/ResetPassword.jsx';
+import NotFound from './pages/notFound/NotFound.jsx';
 
 const router = createBrowserRouter([
   {
@@ -34,6 +35,10 @@ const router = createBrowserRouter([
   {
     path: "/reset-password",
     element: <ResetPassword />,
+  },
+  {
+    path: "*",
+    element: <NotFound />,
   },
 ]);
 
