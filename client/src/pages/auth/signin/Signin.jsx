@@ -93,6 +93,7 @@ const copyByLanguage = {
 
 const Signin = () => {
   const signinUrl = `${import.meta.env.VITE_BASE_URL}manual-signin`;
+  const handleSigninUrl = `${import.meta.env.VITE_BASE_URL}handle-signin`;
   const navigate = useNavigate();
 
   const [language] = useState(() => {
@@ -217,7 +218,7 @@ const Signin = () => {
         const user = result.user;
         const userData = { username: user.displayName, email: user.email, token, provider: 'google' };
 
-        axios.post(signinUrl, userData)
+        axios.post(handleSigninUrl, userData)
           .then((result) => {
             if (result.status === 201 || result.status === 200) {
               const token = result.data.user.token;
@@ -248,7 +249,7 @@ const Signin = () => {
         const user = result.user;
         const userData = { username: user.displayName, email: user.email, token, provider: 'github' };
 
-        axios.post(signinUrl, userData)
+        axios.post(handleSigninUrl, userData)
           .then((result) => {
             if (result.status === 201 || result.status === 200) {
               const token = result.data.user.token;
